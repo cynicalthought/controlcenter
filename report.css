@@ -93,3 +93,30 @@ summary { cursor: pointer; font-weight: 700; }
 .chart-scale { display: flex; flex-direction: column; justify-content: space-between; height: 154px; color: var(--muted); font-size: .72rem; text-align: right; font-variant-numeric: tabular-nums; }
 .chart-scale span { transform: translateY(-.55em); }
 .chart-scale span:last-child { transform: translateY(.55em); }
+.summary strong { overflow-wrap: anywhere; }
+#edit-status { color: var(--accent); margin: 0 0 .65rem; font-size: .875rem; font-weight: 650; }
+#edit-status:empty { display: none; }
+.cell-edit {
+  width: 100%; padding: .35rem .2rem; border: 0; border-radius: .3rem;
+  background: transparent; color: var(--accent); text-align: right;
+  font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.cell-edit:hover, .cell-edit:focus-visible { background: var(--mist); text-decoration: underline; }
+.cell-editor { display: grid; min-width: 0; gap: .35rem; }
+.cell-editor input {
+  width: 100%; min-width: 0; padding: .32rem .15rem; border: 1px solid #879488;
+  border-radius: .3rem; text-align: right; color: var(--ink); background: var(--paper); font: inherit;
+}
+.cell-editor div { display: grid; gap: .25rem; }
+.cell-editor button {
+  min-height: 1.65rem; padding: .1rem; border: 1px solid var(--line); border-radius: .3rem;
+  background: var(--paper); color: var(--accent); font: inherit; font-weight: 650; cursor: pointer;
+}
+.cell-editor button[type="submit"] { background: var(--accent); color: white; }
+.cell-editor button:disabled { opacity: .6; cursor: wait; }
+.bar.adjustment {
+  background: repeating-linear-gradient(45deg, var(--accent) 0 3px, transparent 3px 6px);
+}
+.bar.expense.adjustment {
+  background: repeating-linear-gradient(45deg, var(--expense) 0 3px, transparent 3px 6px);
+}

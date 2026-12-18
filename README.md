@@ -21,3 +21,13 @@ npx wrangler deploy
 ```
 
 On the first deployment, pass `--secrets-file` with a private JSON file outside the repository containing `SITE_PASSWORD` and an independent, randomly generated `SESSION_SECRET`. Subsequent deployments preserve the configured secrets. Wrangler uploads only the staged assets. The staging directory is git-ignored and the private report is never committed.
+
+## Editing Airbnb amounts
+
+The monthly report saves Income and Expenses edits to the protected `AIRBNB_DB` database. An edit takes precedence over the imported amount for that one cell. Saving a blank value removes the edit and restores the imported value. Profit is calculated from the displayed amounts.
+
+Apply pending database migrations before deploying Worker changes.
+
+```sh
+npx wrangler d1 migrations apply controlcenter-airbnb --remote
+```

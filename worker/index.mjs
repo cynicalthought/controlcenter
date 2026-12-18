@@ -1,6 +1,7 @@
 const COOKIE = "__Host-control-center";
 const LIFETIME = 30 * 24 * 60 * 60;
 const MAX_BODY = 4096;
+const MONTHS_PATH = "/api/airbnb-months";
 const encoder = new TextEncoder();
 
 function cookie(value, seconds) {
@@ -76,12 +77,13 @@ async function validSession(request, env, origin) {
     sessionData(origin, match[1], env.SITE_PASSWORD));
 }
 
-async function readPassword(request) {
-  const type = request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
-  if (type !== "application/x-www-form-urlencoded") return form(415, "Use the sign-in form.");
-  const tooLarge = () => form(413, "The sign-in request is too large.");
-  if (Number(request.headers.get("Content-Length")) > MAX_BODY) return tooLarge();
-  if (!request.body) return form(400, "Enter your password.");
+function mediaType(request) {
+  return request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+}
+
+async function readBoundedBody(request) {
+  if (Number(request.headers.get("Content-Length")) > MAX_BODY) return null;
+  if (!request.body) return new Uint8Array();
 
   const reader = request.body.getReader();
   const buffer = new Uint8Array(MAX_BODY);
@@ -91,12 +93,19 @@ async function readPassword(request) {
     if (done) break;
     if (length + value.byteLength > MAX_BODY) {
       await reader.cancel();
-      return tooLarge();
+      return null;
     }
     buffer.set(value, length);
     length += value.byteLength;
   }
-  const fields = new URLSearchParams(new TextDecoder().decode(buffer.subarray(0, length)));
+  return buffer.subarray(0, length);
+}
+
+async function readPassword(request) {
+  if (mediaType(request) !== "application/x-www-form-urlencoded") return form(415, "Use the sign-in form.");
+  const body = await readBoundedBody(request);
+  if (!body) return form(413, "The sign-in request is too large.");
+  const fields = new URLSearchParams(new TextDecoder().decode(body));
   const passwords = fields.getAll("password");
   if (passwords.length !== 1 || !passwords[0]) return form(400, "Enter your password.");
   return passwords[0];
@@ -124,17 +133,65 @@ async function login(request, env, origin) {
   return redirect("/", cookie(`${expiry}.${hex}`, LIFETIME));
 }
 
-function unavailable() {
+function apiError(status, error, headers) {
+  return Response.json({ error }, { status, headers });
+}
+
+function validOverride(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 4) return false;
+  const { year, month, metric, cents } = value;
+  return Number.isInteger(year) && year >= 2023 && year <= 2099 &&
+    Number.isInteger(month) && month >= 1 && month <= 12 &&
+    (metric === "income" || metric === "expense") &&
+    (cents === null || (Number.isSafeInteger(cents) && Math.abs(cents) <= 99_999_999_999));
+}
+
+async function airbnbMonths(request, db, origin) {
+  if (request.method === "GET") {
+    const result = await db.prepare(
+      "SELECT year, month, metric, cents FROM airbnb_months ORDER BY year, month, metric"
+    ).all();
+    if (result?.success !== true || !Array.isArray(result.results)) return unavailable(true);
+    return Response.json({ overrides: result.results });
+  }
+  if (request.method !== "POST") return apiError(405, "Method not allowed.", { Allow: "GET, POST" });
+  if (request.headers.get("Origin") !== origin) return apiError(403, "Forbidden.");
+  if (mediaType(request) !== "application/json") return apiError(415, "Expected JSON.");
+  const body = await readBoundedBody(request);
+  if (!body) return apiError(413, "Request too large.");
+  let value;
+  try {
+    value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body));
+  } catch {
+    return apiError(400, "Invalid JSON.");
+  }
+  if (!validOverride(value)) return apiError(400, "Invalid override.");
+
+  // Keep the April-start reporting year paired with the calendar month as supplied.
+  const { year, month, metric, cents } = value;
+  const statement = cents === null
+    ? db.prepare("DELETE FROM airbnb_months WHERE year = ? AND month = ? AND metric = ?")
+      .bind(year, month, metric)
+    : db.prepare(`INSERT INTO airbnb_months (year, month, metric, cents) VALUES (?, ?, ?, ?)
+        ON CONFLICT (year, month, metric) DO UPDATE SET cents = excluded.cents`)
+      .bind(year, month, metric, cents);
+  const result = await statement.run();
+  if (result?.success !== true) return unavailable(true);
+  return Response.json({ year, month, metric, cents });
+}
+
+function unavailable(api = false) {
+  if (api) return apiError(503, "Service unavailable.");
   return new Response("Service unavailable.", { status: 503 });
 }
 
-async function route(request, env) {
-  const { pathname, origin, protocol } = new URL(request.url);
-  if (protocol !== "https:") return new Response("HTTPS required.", { status: 403 });
+async function route(request, env, { pathname, origin, protocol }) {
+  const api = pathname === MONTHS_PATH;
+  if (protocol !== "https:") return api ? apiError(403, "HTTPS required.") : new Response("HTTPS required.", { status: 403 });
   const logout = pathname === "/logout";
   const authRoute = logout || pathname === "/login";
   const read = request.method === "GET" || request.method === "HEAD";
-  if (!read) {
+  if (!read && !api) {
     if (!authRoute || request.method !== "POST") {
       return new Response(null, { status: 405, headers: { Allow: authRoute ? "GET, HEAD, POST" : "GET, HEAD" } });
     }
@@ -143,20 +200,24 @@ async function route(request, env) {
   if (logout) return read ? form(200, "", true) : redirect("/login", cookie("", 0));
   if (typeof env.SITE_PASSWORD !== "string" || !env.SITE_PASSWORD.trim() ||
       typeof env.SESSION_SECRET !== "string" || env.SESSION_SECRET.trim().length < 32) {
-    return unavailable();
+    return unavailable(api);
   }
   if (authRoute) return read ? form() : login(request, env, origin);
-  if (!await validSession(request, env, origin)) return redirect("/login");
+  if (!await validSession(request, env, origin)) {
+    return api ? apiError(401, "Authentication required.") : redirect("/login");
+  }
+  if (api) return airbnbMonths(request, env.AIRBNB_DB, origin);
   return env.ASSETS.fetch(request);
 }
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
     let response;
     try {
-      response = await route(request, env);
+      response = await route(request, env, url);
     } catch {
-      response = unavailable();
+      response = unavailable(url.pathname === MONTHS_PATH);
     }
     const headers = new Headers(response.headers);
     headers.set("Cache-Control", "private, no-store");

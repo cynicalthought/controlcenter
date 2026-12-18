@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import worker from "./index.mjs";
 
 const origin = "https://example.test";
@@ -193,4 +195,129 @@ test("bounds streamed input without relying on Content-Length and rejects invali
     body: stream, duplex: "half",
   });
   assert.equal(response.status, 413);
+});
+
+const monthsPath = "/api/airbnb-months";
+const override = { year: 2023, month: 1, metric: "income", cents: 100 };
+const jsonPost = (Cookie, value = override) => ({
+  method: "POST",
+  headers: { Cookie, Origin: origin, "Content-Type": "application/json; charset=utf-8" },
+  body: JSON.stringify(value),
+});
+
+test("monthly overrides require a valid session before checking POST origin or accessing D1", async () => {
+  const { send, login, assets } = fixture();
+  const cookie = session(await login());
+  for (const options of [{}, withCookie(cookie + "x"), { method: "POST" }, jsonPost(cookie + "x")]) {
+    const response = await send(monthsPath, options);
+    assert.equal(response.status, 401);
+    assert.equal(response.headers.has("Location"), false);
+    assert.match(response.headers.get("Content-Type"), /application\/json/);
+    assert.deepEqual(await response.json(), { error: "Authentication required." });
+  }
+  for (const value of [undefined, "null", "https://other.test"]) {
+    const options = jsonPost(cookie);
+    if (value) options.headers.Origin = value;
+    else delete options.headers.Origin;
+    assert.equal((await send(monthsPath, options)).status, 403);
+  }
+  const denied = await send(monthsPath, { ...withCookie(cookie), method: "DELETE" });
+  assert.equal(denied.status, 405);
+  assert.equal(denied.headers.get("Allow"), "GET, POST");
+  assert.deepEqual(assets, []);
+});
+
+test("monthly overrides persist independently, replace a single value and reset idempotently", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("./migrations/0001_airbnb_months.sql", import.meta.url), "utf8"));
+  // Exercise the real statements and migration through the subset of D1 used by the Worker.
+  const AIRBNB_DB = {
+    prepare(sql) {
+      const statement = db.prepare(sql);
+      return {
+        all: async () => ({ success: true, results: statement.all() }),
+        bind: (...args) => ({
+          async run() {
+            statement.run(...args);
+            return { success: true };
+          },
+        }),
+      };
+    },
+  };
+  const { send, login, assets } = fixture({ AIRBNB_DB });
+  const cookie = session(await login());
+  async function check(overrides) {
+    const response = await send(monthsPath, withCookie(cookie));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { overrides });
+  }
+  async function save(value) {
+    const response = await send(monthsPath, jsonPost(cookie, value));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), value);
+  }
+  const expense = { ...override, metric: "expense", cents: -99_999_999_999 };
+  const december = { ...override, month: 12, cents: 99_999_999_999 };
+  const later = { ...override, year: 2099 };
+  const zero = { ...override, cents: 0 };
+  await check([]);
+  for (const row of [override, expense, december, later]) await save(row);
+  await check([expense, override, december, later]);
+  await save(zero);
+  await check([expense, zero, december, later]);
+  await save({ ...override, cents: null });
+  await save({ ...override, cents: null });
+  await check([expense, december, later]);
+  assert.deepEqual(assets, []);
+});
+
+test("monthly override validation rejects malformed, noncanonical and oversized input before D1", async () => {
+  const { send, login } = fixture();
+  const options = jsonPost(session(await login()));
+  const submit = body => send(monthsPath, { ...options, body, duplex: "half" });
+  for (const change of [
+    { year: "2023" }, { year: 2022 }, { year: 2100 }, { year: 2024.5 },
+    { month: 0 }, { month: 13 }, { month: 1.5 }, { month: "1" },
+    { metric: "profit" }, { metric: ["income"] }, { extra: true },
+    { cents: undefined }, { cents: "0" }, { cents: false }, { cents: 1.1 },
+    { cents: -100_000_000_000 }, { cents: 100_000_000_000 },
+  ]) {
+    assert.equal((await submit(JSON.stringify({ ...override, ...change }))).status, 400);
+  }
+  for (const body of ["", "{", "null", "[]", new Uint8Array([255])]) {
+    assert.equal((await submit(body)).status, 400);
+  }
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(options.body));
+      controller.enqueue(new Uint8Array(4096).fill(32));
+      controller.close();
+    },
+  });
+  assert.equal((await submit(stream)).status, 413);
+  options.headers["Content-Length"] = "4097";
+  assert.equal((await submit(options.body)).status, 413);
+  options.headers["Content-Type"] = "text/plain";
+  assert.equal((await submit(options.body)).status, 415);
+});
+
+test("monthly overrides fail closed without leaking configuration or D1 errors", async () => {
+  const { send, login, env, assets } = fixture();
+  const cookie = session(await login());
+  const failure = { success: false, error: "internal failure", results: [override] };
+  for (const db of [undefined, { prepare() { throw new Error("internal failure"); } }, {
+    prepare: () => ({ all: () => failure, bind: () => ({ run: () => failure }) }),
+  }]) {
+    env.AIRBNB_DB = db;
+    for (const options of [withCookie(cookie), jsonPost(cookie)]) {
+      const response = await send(monthsPath, options);
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), { error: "Service unavailable." });
+    }
+  }
+  env.SESSION_SECRET = "";
+  assert.equal((await send(monthsPath, withCookie(cookie))).status, 503);
+  assert.deepEqual(assets, []);
 });

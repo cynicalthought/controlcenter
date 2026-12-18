@@ -17,7 +17,7 @@ if (!report.includes(opening)) {
 
 const files = [
   "index.html", "styles.css", "app.js", "mark.svg", "lake.webp",
-  "income.html", "income.css", "income.js", "report.css"
+  "income.html", "income.css", "income.js", "report.css", "report.js"
 ];
 await mkdir(fileURLToPath(assets), { recursive: true, mode: 0o700 });
 const allowedFiles = new Set([...files, "airbnb-report.html"]);
@@ -40,5 +40,6 @@ const reportHeader = `<header class="report-header">
 </header>`;
 const reportStyles = '<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/report.css">';
 const protectedReport = report.replace(/<style id="report-styles">[\s\S]*?<\/style>/, "")
+  .replace(/<script id="report-code">[\s\S]*?<\/script>/, '<script src="/report.js" defer></script>')
   .replace(opening, reportStyles + reportHeader + opening);
 await writeFile(new URL("airbnb-report.html", assets), protectedReport, { mode: 0o600 });
