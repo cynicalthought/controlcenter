@@ -24,7 +24,7 @@ On the first deployment, pass `--secrets-file` with a private JSON file outside 
 
 ## Editing Airbnb amounts
 
-The monthly report saves Income and Expenses edits to the protected `AIRBNB_DB` database. An edit takes precedence over the imported amount for that one cell. Saving a blank value removes the edit and restores the imported value. Profit is calculated from the displayed amounts.
+The monthly report saves Income and Expenses edits to the protected `AIRBNB_DB` database. An edit takes precedence over the imported amount for that one cell. Saving a blank value removes the edit and restores the imported value. Enter a GBP amount or an addition or subtraction formula starting with `=`. The report saves the calculated amount and uses it to update profit.
 
 Apply pending database migrations before deploying Worker changes.
 

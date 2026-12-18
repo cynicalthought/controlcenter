@@ -99,6 +99,25 @@ function parseAmount(value) {
   return input.startsWith("-") ? -cents : cents;
 }
 
+function parseCellAmount(value) {
+  const input = value.trim();
+  if (!input.startsWith("=")) return parseAmount(input);
+
+  const expression = input.slice(1).trim();
+  const terms = expression.match(/[+-]?[^+-]+/g);
+  if (!terms || terms.join("") !== expression) return NaN;
+
+  // Add signed integer pence so decimal inputs do not accumulate rounding errors.
+  let total = 0;
+  for (const term of terms) {
+    const sign = term.startsWith("-") ? -1 : 1;
+    const cents = parseAmount(term.replace(/^[+-]/, ""));
+    if (cents === null || Number.isNaN(cents)) return NaN;
+    total += sign * cents;
+  }
+  return Number.isSafeInteger(total) && Math.abs(total) <= 99999999999 ? total : NaN;
+}
+
 function beginEdit(button) {
   if (rows.querySelector("form")) return;
   const { field: metric, month, value } = button.dataset;
@@ -106,7 +125,7 @@ function beginEdit(button) {
   const cell = button.closest("td");
   const form = document.createElement("form");
   form.className = "cell-editor";
-  form.innerHTML = '<input type="text" inputmode="decimal" maxlength="20"><div><button type="submit">Save</button><button type="button">Cancel</button></div>';
+  form.innerHTML = '<input type="text" spellcheck="false" maxlength="120"><div><button type="submit">Save</button><button type="button">Cancel</button></div>';
   const input = form.querySelector("input");
   input.setAttribute("aria-label", button.getAttribute("aria-label").split(":")[0] + " (£)");
   input.value = value === "" ? "" : (Number(value) / 100).toFixed(2);
@@ -131,9 +150,9 @@ function beginEdit(button) {
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const cents = parseAmount(input.value);
+    const cents = parseCellAmount(input.value);
     if (Number.isNaN(cents)) {
-      input.setCustomValidity("Enter a GBP amount with up to two decimal places.");
+      input.setCustomValidity("Enter a GBP amount or a formula using + and −, such as =532.15+682.15.");
       input.reportValidity();
       return;
     }
