@@ -12,7 +12,7 @@ Data stays in local storage for this browser profile and site address. It does n
 
 The live site runs on Cloudflare Workers. The Worker authenticates every asset request, including direct requests for the Airbnb report. A successful sign-in sets a cookie that expires after 30 days.
 
-Deploy from a local machine with access to the private report, the dashboard PDF, and the digital title-register page. Keep `Mavrommatis.compreg.pdf` and `title-register.html` next to the report so the prepare script can stage them. The register page stays out of Git.
+Deploy from a local machine with access to the private report, the dashboard PDF, the digital title-register page, and the Saxon Drive folder. Keep `Mavrommatis.compreg.pdf`, `title-register.html`, and `saxon-drive` next to the report so the prepare script can stage them. The register page and the Saxon Drive files stay out of Git.
 
 ```sh
 node --test worker/*.test.mjs
@@ -35,6 +35,10 @@ npx wrangler d1 migrations apply controlcenter-airbnb --remote
 ## Tavros Apartment Remodel
 
 The Remodel page links to the original studio and hotel-suite walkthroughs and renders. The prepare script stages the `boutique` and `hotel` exports from the apartment design folder alongside the report. The optional design folder argument defaults to `~/Documents/apartment-3d`. The assets stay behind site sign-in and out of Git.
+
+## Saxon Drive
+
+The Saxon page links to the house walkthrough and the property photographs. The prepare script stages `saxon.html`, the walkthrough, and the photographs from the private `saxon-drive` folder beside the Airbnb report. Those files stay behind site sign-in and out of Git. The landing page loads a few stills. The walkthrough and the photograph gallery are separate pages, and the gallery loads thumbnails until a photograph is opened.
 
 ## Title register
 
