@@ -2,6 +2,10 @@ const COOKIE = "__Host-control-center";
 const LIFETIME = 30 * 24 * 60 * 60;
 const MAX_BODY = 4096;
 const MONTHS_PATH = "/api/airbnb-months";
+const TIMERS_PATH = "/api/ai-timers";
+const AI_PROVIDERS = new Set(["claude", "codex", "antigravity", "cursor"]);
+const AI_STATUSES = new Set(["ready", "limited", "watch"]);
+const MAX_EPOCH_MS = 4_102_444_800_000;
 const encoder = new TextEncoder();
 
 function cookie(value, seconds) {
@@ -180,13 +184,65 @@ async function airbnbMonths(request, db, origin) {
   return Response.json({ year, month, metric, cents });
 }
 
+function validAiTimer(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 5) return false;
+  const { provider, status, reset_at, window_hours, note } = value;
+  return typeof provider === "string" && AI_PROVIDERS.has(provider) &&
+    typeof status === "string" && AI_STATUSES.has(status) &&
+    (reset_at === null || (Number.isSafeInteger(reset_at) && reset_at >= 0 && reset_at <= MAX_EPOCH_MS)) &&
+    Number.isInteger(window_hours) && window_hours >= 1 && window_hours <= 744 &&
+    typeof note === "string" && note.length <= 160;
+}
+
+async function aiTimers(request, db, origin) {
+  if (request.method === "GET") {
+    const result = await db.prepare(
+      "SELECT provider, status, reset_at, window_hours, note, updated_at FROM ai_timers ORDER BY provider"
+    ).all();
+    if (result?.success !== true || !Array.isArray(result.results)) return unavailable(true);
+    return Response.json({ timers: result.results });
+  }
+  if (request.method !== "POST") return apiError(405, "Method not allowed.", { Allow: "GET, POST" });
+  if (request.headers.get("Origin") !== origin) return apiError(403, "Forbidden.");
+  if (mediaType(request) !== "application/json") return apiError(415, "Expected JSON.");
+  const body = await readBoundedBody(request);
+  if (!body) return apiError(413, "Request too large.");
+  let value;
+  try {
+    value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body));
+  } catch {
+    return apiError(400, "Invalid JSON.");
+  }
+  if (!validAiTimer(value)) return apiError(400, "Invalid timer.");
+
+  const { provider, status, reset_at, window_hours } = value;
+  const note = value.note.trim();
+  const updated_at = Date.now();
+  const result = await db.prepare(`INSERT INTO ai_timers (provider, status, reset_at, window_hours, note, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (provider) DO UPDATE SET
+        status = excluded.status,
+        reset_at = excluded.reset_at,
+        window_hours = excluded.window_hours,
+        note = excluded.note,
+        updated_at = excluded.updated_at`)
+    .bind(provider, status, reset_at, window_hours, note, updated_at)
+    .run();
+  if (result?.success !== true) return unavailable(true);
+  return Response.json({ provider, status, reset_at, window_hours, note, updated_at });
+}
+
 function unavailable(api = false) {
   if (api) return apiError(503, "Service unavailable.");
   return new Response("Service unavailable.", { status: 503 });
 }
 
+function isApiPath(pathname) {
+  return pathname === MONTHS_PATH || pathname === TIMERS_PATH;
+}
+
 async function route(request, env, { pathname, origin, protocol }) {
-  const api = pathname === MONTHS_PATH;
+  const api = isApiPath(pathname);
   if (protocol !== "https:") return api ? apiError(403, "HTTPS required.") : new Response("HTTPS required.", { status: 403 });
   const logout = pathname === "/logout";
   const authRoute = logout || pathname === "/login";
@@ -206,7 +262,8 @@ async function route(request, env, { pathname, origin, protocol }) {
   if (!await validSession(request, env, origin)) {
     return api ? apiError(401, "Authentication required.") : redirect("/login");
   }
-  if (api) return airbnbMonths(request, env.AIRBNB_DB, origin);
+  if (pathname === MONTHS_PATH) return airbnbMonths(request, env.AIRBNB_DB, origin);
+  if (pathname === TIMERS_PATH) return aiTimers(request, env.AIRBNB_DB, origin);
   return env.ASSETS.fetch(request);
 }
 
@@ -217,7 +274,7 @@ export default {
     try {
       response = await route(request, env, url);
     } catch {
-      response = unavailable(url.pathname === MONTHS_PATH);
+      response = unavailable(isApiPath(url.pathname));
     }
     const headers = new Headers(response.headers);
     headers.set("Cache-Control", "private, no-store");

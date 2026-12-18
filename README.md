@@ -39,3 +39,7 @@ The Remodel page links to the original studio and hotel-suite walkthroughs and r
 ## Title register
 
 The Title page is a digital reading of the scanned HM Land Registry completion letter and official copy of the register. The prepare script stages the private `title-register.html` as `title.html`. The original scan remains available to download. Both stay behind site sign-in.
+
+## AI subscription reset timers
+
+The Overview dashboard includes a 4-subscription monitor (**Claude**, **Codex**, **Antigravity**, and **Cursor**) with live countdown timers, quick cooldown presets, relative duration parsing (such as `4h 45m`), and exact reset date/time entry. Timer states persist in the protected D1 database (`ai_timers`) behind site sign-in via `/api/ai-timers`.

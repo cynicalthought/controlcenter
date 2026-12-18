@@ -2,6 +2,7 @@
 
 const $ = selector => document.querySelector(selector);
 const storageKey = 'control-center.overview.v1';
+const aiCacheKey = 'control-center.ai-timers.v1';
 const defaults = {
   name: '', format: '12', sort: 'recent',
   tasks: [
@@ -21,6 +22,13 @@ const defaults = {
     { label: 'Spotify', url: 'https://open.spotify.com/' }
   ]
 };
+
+const aiCatalog = [
+  { id: 'claude', mark: 'CL', name: 'Claude', plan: 'Claude Code · 5h rolling', defaultWindow: 5, quickHours: 5, usageUrl: 'https://claude.ai/settings/usage' },
+  { id: 'codex', mark: 'CX', name: 'Codex', plan: 'ChatGPT / OpenAI · 5h rolling', defaultWindow: 5, quickHours: 5, usageUrl: 'https://chatgpt.com/settings/usage' },
+  { id: 'antigravity', mark: 'AG', name: 'Antigravity', plan: 'Gemini & 3rd-party quota', defaultWindow: 5, quickHours: 5, usageUrl: 'https://antigravity.google/' },
+  { id: 'cursor', mark: 'CU', name: 'Cursor', plan: 'Grok Build / IDE usage', defaultWindow: 720, quickHours: 24, usageUrl: 'https://cursor.com/dashboard?tab=usage' }
+];
 
 // Use local artwork for known services. Custom shortcuts never request remote icons.
 const logos = new Map([
@@ -55,7 +63,37 @@ function load() {
   return defaults;
 }
 
+function loadAiCache() {
+  const map = new Map();
+  for (const item of aiCatalog) {
+    map.set(item.id, {
+      provider: item.id,
+      status: 'ready',
+      reset_at: null,
+      window_hours: item.defaultWindow,
+      note: '',
+      updated_at: 0
+    });
+  }
+  try {
+    const cached = JSON.parse(localStorage.getItem(aiCacheKey));
+    if (Array.isArray(cached)) {
+      for (const row of cached) {
+        if (row && map.has(row.provider)) map.set(row.provider, { ...map.get(row.provider), ...row });
+      }
+    }
+  } catch {}
+  return map;
+}
+
+function saveAiCache() {
+  try {
+    localStorage.setItem(aiCacheKey, JSON.stringify(Array.from(aiState.values())));
+  } catch {}
+}
+
 const state = load();
+const aiState = loadAiCache();
 let filter = 'All';
 let undoTimer;
 const dialog = $('dialog');
@@ -69,13 +107,229 @@ function save() {
   }
 }
 
+function formatClock(date) {
+  return date.toLocaleTimeString('en-US', {
+    hour: 'numeric', minute: '2-digit', hourCycle: state.format === '12' ? 'h12' : 'h23'
+  });
+}
+
+function formatResetStamp(ms) {
+  const target = new Date(ms);
+  const now = new Date();
+  const sameDay = target.toDateString() === now.toDateString();
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toDateString() === target.toDateString();
+  const time = formatClock(target);
+  if (sameDay) return 'Today at ' + time;
+  if (tomorrow) return 'Tomorrow at ' + time;
+  return target.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' at ' + time;
+}
+
+function formatCountdown(remainingMs) {
+  const totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = n => String(n).padStart(2, '0');
+  if (days > 0) return `${days}d ${hours}h ${pad(mins)}m`;
+  if (hours > 0) return `${hours}h ${pad(mins)}m ${pad(secs)}s`;
+  return `${mins}m ${pad(secs)}s`;
+}
+
+function parseDurationMs(input) {
+  const text = input.trim().toLowerCase();
+  if (!text) return null;
+  const matches = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(d|day|days|h|hr|hrs|hour|hours|m|min|mins|minute|minutes|s|sec|secs|second|seconds)\b/g)];
+  if (!matches.length) return null;
+  let totalMs = 0;
+  for (const [, raw, unit] of matches) {
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < 0) return null;
+    if (unit.startsWith('d')) totalMs += value * 86_400_000;
+    else if (unit.startsWith('h')) totalMs += value * 3_600_000;
+    else if (unit.startsWith('m')) totalMs += value * 60_000;
+    else if (unit.startsWith('s')) totalMs += value * 1_000;
+  }
+  return totalMs > 0 ? Math.round(totalMs) : null;
+}
+
+function toDatetimeLocalValue(ms) {
+  if (!ms) return '';
+  const d = new Date(ms);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function effectiveTimer(row, now) {
+  const hasFutureReset = typeof row.reset_at === 'number' && row.reset_at > now;
+  const elapsedReset = typeof row.reset_at === 'number' && row.reset_at <= now;
+  if (hasFutureReset) {
+    const status = row.status === 'ready' ? 'limited' : row.status;
+    const windowMs = (row.window_hours || 5) * 3_600_000;
+    const remaining = row.reset_at - now;
+    const progress = Math.max(4, Math.min(100, ((windowMs - remaining) / windowMs) * 100));
+    return { status, remaining, progress, elapsedReset: false };
+  }
+  if (row.status === 'watch' && !elapsedReset) {
+    return { status: 'watch', remaining: 0, progress: 78, elapsedReset: false };
+  }
+  return { status: 'ready', remaining: 0, progress: 100, elapsedReset };
+}
+
+function renderAiPanel() {
+  const grid = $('#ai-grid');
+  if (!grid) return;
+  const now = Date.now();
+  let readyCount = 0;
+  let limitedCount = 0;
+  let nextReset = null;
+
+  if (!grid.children.length) {
+    for (const item of aiCatalog) {
+      const card = $('#ai-card-tpl').content.firstElementChild.cloneNode(true);
+      card.dataset.provider = item.id;
+      const mark = card.querySelector('.ai-mark');
+      mark.dataset.provider = item.id;
+      mark.textContent = item.mark;
+      card.querySelector('.ai-name').textContent = item.name;
+      card.querySelector('.ai-plan').textContent = item.plan;
+      const link = card.querySelector('.ai-usage-link');
+      link.href = item.usageUrl;
+      link.setAttribute('aria-label', `Open ${item.name} usage settings`);
+      link.title = `Open ${item.name} usage settings`;
+      card.querySelector('.ai-edit').onclick = () => editor('timer', item);
+      grid.append(card);
+    }
+  }
+
+  for (const item of aiCatalog) {
+    const row = aiState.get(item.id);
+    const info = effectiveTimer(row, now);
+    const card = grid.querySelector(`.ai-card[data-provider="${item.id}"]`);
+    card.dataset.status = info.status;
+
+    const pill = card.querySelector('.ai-pill');
+    const countdown = card.querySelector('.ai-countdown');
+    const fill = card.querySelector('.ai-meter-fill');
+    const meta = card.querySelector('.ai-meta');
+    const quick = card.querySelector('.ai-quick');
+
+    if (info.status === 'ready') {
+      readyCount++;
+      pill.textContent = 'Ready';
+      countdown.textContent = 'Available now';
+      fill.style.width = '100%';
+      meta.textContent = info.elapsedReset
+        ? `Reset passed (${formatResetStamp(row.reset_at)})${row.note ? ' · ' + row.note : ''}`
+        : (row.note || 'No active cooldown timer');
+      quick.textContent = `+${item.quickHours}h limit`;
+      quick.classList.remove('ai-btn-primary');
+      quick.onclick = () => saveAiTimer({
+        provider: item.id,
+        status: 'limited',
+        reset_at: Date.now() + item.quickHours * 3_600_000,
+        window_hours: item.quickHours,
+        note: row.note || `${item.quickHours}h usage window`
+      });
+    } else if (info.status === 'limited') {
+      limitedCount++;
+      if (!nextReset || row.reset_at < nextReset.reset_at) nextReset = { name: item.name, reset_at: row.reset_at };
+      pill.textContent = 'Limited';
+      countdown.textContent = formatCountdown(info.remaining);
+      fill.style.width = `${info.progress.toFixed(1)}%`;
+      meta.textContent = `Resets ${formatResetStamp(row.reset_at)}${row.note ? ' · ' + row.note : ''}`;
+      quick.textContent = 'Mark ready';
+      quick.classList.add('ai-btn-primary');
+      quick.onclick = () => saveAiTimer({
+        provider: item.id,
+        status: 'ready',
+        reset_at: null,
+        window_hours: row.window_hours || item.defaultWindow,
+        note: ''
+      });
+    } else {
+      readyCount++;
+      pill.textContent = 'Watch';
+      countdown.textContent = info.remaining > 0 ? formatCountdown(info.remaining) : 'Nearing cap';
+      fill.style.width = `${info.progress.toFixed(1)}%`;
+      meta.textContent = info.remaining > 0
+        ? `Window resets ${formatResetStamp(row.reset_at)}${row.note ? ' · ' + row.note : ''}`
+        : (row.note || 'Approaching usage limit');
+      quick.textContent = 'Mark ready';
+      quick.classList.remove('ai-btn-primary');
+      quick.onclick = () => saveAiTimer({
+        provider: item.id,
+        status: 'ready',
+        reset_at: null,
+        window_hours: row.window_hours || item.defaultWindow,
+        note: ''
+      });
+    }
+  }
+
+  const summary = $('#ai-summary');
+  if (limitedCount === 0) {
+    summary.dataset.state = 'ready';
+    summary.textContent = `All ${aiCatalog.length} subscriptions ready`;
+  } else {
+    summary.dataset.state = 'limited';
+    const nextText = nextReset ? ` · Next reset: ${nextReset.name} (${formatCountdown(nextReset.reset_at - now)})` : '';
+    summary.textContent = `${readyCount} of ${aiCatalog.length} ready${nextText}`;
+  }
+}
+
+async function fetchAiTimers() {
+  try {
+    const response = await fetch('/api/ai-timers', { headers: { Accept: 'application/json' } });
+    if (!response.ok) return;
+    const payload = await response.json();
+    if (!Array.isArray(payload.timers)) return;
+    for (const row of payload.timers) {
+      if (row && aiState.has(row.provider)) aiState.set(row.provider, row);
+    }
+    saveAiCache();
+    $('#ai-sync-note').hidden = true;
+    renderAiPanel();
+  } catch {
+    // Keep cached values when offline or viewing locally.
+  }
+}
+
+async function saveAiTimer(payload) {
+  const prev = aiState.get(payload.provider);
+  const optimistic = { ...prev, ...payload, updated_at: Date.now() };
+  aiState.set(payload.provider, optimistic);
+  saveAiCache();
+  renderAiPanel();
+  try {
+    const response = await fetch('/api/ai-timers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        provider: payload.provider,
+        status: payload.status,
+        reset_at: payload.reset_at,
+        window_hours: payload.window_hours,
+        note: payload.note || ''
+      })
+    });
+    if (!response.ok) throw new Error('Sync failed');
+    const saved = await response.json();
+    aiState.set(saved.provider, saved);
+    saveAiCache();
+    $('#ai-sync-note').hidden = true;
+    renderAiPanel();
+  } catch {
+    $('#ai-sync-note').textContent = 'Could not sync timer to server — saved locally in this browser.';
+    $('#ai-sync-note').hidden = false;
+  }
+}
+
 function updateClock() {
   const now = new Date();
   const hour = now.getHours();
   const period = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
-  $('#time').textContent = now.toLocaleTimeString('en-US', {
-    hour: 'numeric', minute: '2-digit', hourCycle: state.format === '12' ? 'h12' : 'h23'
-  });
+  $('#time').textContent = formatClock(now);
   $('#date').textContent = now.toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
   });
@@ -175,30 +429,99 @@ function removeItem(type, item) {
 
 function editor(type, item) {
   const settings = type === 'settings';
+  const timer = type === 'timer';
   form.reset();
   for (const field of form.querySelectorAll('fieldset')) {
     field.hidden = field.disabled = field.id !== type + '-fields';
   }
   for (const input of form.querySelectorAll('input')) input.setCustomValidity('');
-  $('#dialog-title').textContent = settings ? 'Settings' : (item ? 'Edit ' : 'Add ') + type;
-  $('#save').textContent = settings || item ? 'Save changes' : 'Add ' + type;
-  $('#remove').hidden = !item;
-  $('#remove').onclick = () => removeItem(type, item);
-  if (settings) {
-    $('#name').value = state.name;
-    $('#format').value = state.format;
-  } else if (item) {
-    for (const field of form.querySelectorAll('fieldset:enabled input, fieldset:enabled select')) {
-      field.value = item[field.id];
+
+  if (timer) {
+    const row = aiState.get(item.id);
+    const info = effectiveTimer(row, Date.now());
+    $('#dialog-title').textContent = `${item.name} reset timer`;
+    $('#save').textContent = 'Save timer';
+    $('#remove').hidden = true;
+    $('#timer-status').value = info.status === 'ready' ? 'limited' : info.status;
+    const validWindows = ['5', '24', '72', '168', '720'];
+    const winStr = String(row.window_hours || item.defaultWindow);
+    $('#timer-window').value = validWindows.includes(winStr) ? winStr : '5';
+    $('#timer-duration').value = '';
+    $('#timer-exact').value = info.remaining > 0 ? toDatetimeLocalValue(row.reset_at) : '';
+    $('#timer-note').value = row.note || '';
+    for (const preset of form.querySelectorAll('.ai-preset')) {
+      preset.onclick = () => {
+        const key = preset.dataset.preset;
+        if (key === 'clear') {
+          $('#timer-status').value = 'ready';
+          $('#timer-duration').value = '';
+          $('#timer-exact').value = '';
+          $('#timer-note').value = '';
+        } else {
+          $('#timer-status').value = 'limited';
+          $('#timer-duration').value = key;
+          $('#timer-exact').value = '';
+          if (key === '5h') $('#timer-window').value = '5';
+          if (key === '24h') $('#timer-window').value = '24';
+          if (key === '7d') $('#timer-window').value = '168';
+        }
+      };
+    }
+  } else {
+    $('#dialog-title').textContent = settings ? 'Settings' : (item ? 'Edit ' : 'Add ') + type;
+    $('#save').textContent = settings || item ? 'Save changes' : 'Add ' + type;
+    $('#remove').hidden = !item;
+    $('#remove').onclick = () => removeItem(type, item);
+    if (settings) {
+      $('#name').value = state.name;
+      $('#format').value = state.format;
+    } else if (item) {
+      for (const field of form.querySelectorAll('fieldset:enabled input, fieldset:enabled select')) {
+        field.value = item[field.id];
+      }
     }
   }
 
   form.onsubmit = event => {
     event.preventDefault();
+    if (timer) {
+      const status = $('#timer-status').value;
+      const window_hours = Number($('#timer-window').value) || item.defaultWindow;
+      const durationRaw = $('#timer-duration').value.trim();
+      const exactRaw = $('#timer-exact').value.trim();
+      const note = $('#timer-note').value.trim();
+      let reset_at = null;
+      if (status !== 'ready') {
+        if (durationRaw) {
+          const delta = parseDurationMs(durationRaw);
+          if (!delta) {
+            $('#timer-duration').setCustomValidity('Enter a duration like "4h 45m", "63h", or "30m".');
+            $('#timer-duration').reportValidity();
+            return;
+          }
+          reset_at = Date.now() + delta;
+        } else if (exactRaw) {
+          const parsed = new Date(exactRaw).getTime();
+          if (!Number.isFinite(parsed)) {
+            $('#timer-exact').setCustomValidity('Choose a valid date and time.');
+            $('#timer-exact').reportValidity();
+            return;
+          }
+          reset_at = parsed;
+        } else if (status === 'limited') {
+          reset_at = Date.now() + window_hours * 3_600_000;
+        }
+      }
+      saveAiTimer({ provider: item.id, status, reset_at, window_hours, note });
+      dialog.close();
+      return;
+    }
+
     if (settings) {
       state.name = $('#name').value.trim();
       state.format = $('#format').value;
       updateClock();
+      renderAiPanel();
     } else if (type === 'task') {
       const task = { title: $('#title').value.trim(), category: $('#category').value };
       if (item) Object.assign(item, task);
@@ -222,10 +545,11 @@ function editor(type, item) {
     }
     save();
     dialog.close();
-    if (item) $('#new-' + type).focus({ preventScroll: true });
+    if (item && !timer) $('#new-' + type).focus({ preventScroll: true });
   };
   dialog.showModal();
-  form.querySelector('input:enabled').focus();
+  const focusTarget = timer ? $('#timer-duration') : form.querySelector('input:enabled');
+  focusTarget?.focus();
 }
 
 form.oninput = ({ target }) => {
@@ -250,3 +574,6 @@ updateClock();
 setInterval(updateClock, 15000);
 renderTasks();
 renderLinks();
+renderAiPanel();
+fetchAiTimers();
+setInterval(renderAiPanel, 1000);

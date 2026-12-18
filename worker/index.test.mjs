@@ -321,3 +321,98 @@ test("monthly overrides fail closed without leaking configuration or D1 errors",
   assert.equal((await send(monthsPath, withCookie(cookie))).status, 503);
   assert.deepEqual(assets, []);
 });
+
+const timersPath = "/api/ai-timers";
+const sampleTimer = {
+  provider: "codex",
+  status: "limited",
+  reset_at: Date.UTC(2026, 11, 18, 21, 58, 0),
+  window_hours: 5,
+  note: "5-hour usage cap",
+};
+
+test("AI timers require authentication, same-origin POST, and valid methods", async () => {
+  const { send, login, assets } = fixture();
+  const cookie = session(await login());
+  for (const options of [{}, withCookie(cookie + "x"), { method: "POST" }, jsonPost(cookie + "x", sampleTimer)]) {
+    const response = await send(timersPath, options);
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: "Authentication required." });
+  }
+  for (const value of [undefined, "null", "https://other.test"]) {
+    const options = jsonPost(cookie, sampleTimer);
+    if (value) options.headers.Origin = value;
+    else delete options.headers.Origin;
+    assert.equal((await send(timersPath, options)).status, 403);
+  }
+  const denied = await send(timersPath, { ...withCookie(cookie), method: "DELETE" });
+  assert.equal(denied.status, 405);
+  assert.equal(denied.headers.get("Allow"), "GET, POST");
+  assert.deepEqual(assets, []);
+});
+
+test("AI timers persist and update across all four subscriptions", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("./migrations/0002_ai_timers.sql", import.meta.url), "utf8"));
+  const AIRBNB_DB = {
+    prepare(sql) {
+      const statement = db.prepare(sql);
+      return {
+        all: async () => ({ success: true, results: statement.all() }),
+        bind: (...args) => ({
+          async run() {
+            statement.run(...args);
+            return { success: true };
+          },
+        }),
+      };
+    },
+  };
+  const now = Date.UTC(2026, 11, 18, 18, 30, 0);
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const { send, login, assets } = fixture({ AIRBNB_DB });
+  const cookie = session(await login());
+
+  const initial = await send(timersPath, withCookie(cookie));
+  assert.equal(initial.status, 200);
+  assert.deepEqual(await initial.json(), { timers: [] });
+
+  const saved = await send(timersPath, jsonPost(cookie, sampleTimer));
+  assert.equal(saved.status, 200);
+  assert.deepEqual(await saved.json(), { ...sampleTimer, updated_at: now });
+
+  const cleared = { provider: "codex", status: "ready", reset_at: null, window_hours: 5, note: "  " };
+  const updated = await send(timersPath, jsonPost(cookie, cleared));
+  assert.equal(updated.status, 200);
+  assert.deepEqual(await updated.json(), { ...cleared, note: "", updated_at: now });
+
+  const after = await send(timersPath, withCookie(cookie));
+  assert.equal(after.status, 200);
+  assert.deepEqual(await after.json(), { timers: [{ ...cleared, note: "", updated_at: now }] });
+  assert.deepEqual(assets, []);
+});
+
+test("AI timer validation rejects unknown providers, invalid bounds and extra keys", async () => {
+  const { send, login } = fixture();
+  const options = jsonPost(session(await login()), sampleTimer);
+  const submit = body => send(timersPath, { ...options, body, duplex: "half" });
+  for (const change of [
+    { provider: "unknown" },
+    { status: "paused" },
+    { reset_at: -1 },
+    { reset_at: 4_102_444_800_001 },
+    { reset_at: "2026-12-18" },
+    { window_hours: 0 },
+    { window_hours: 745 },
+    { window_hours: 5.5 },
+    { note: "x".repeat(161) },
+    { note: 123 },
+    { extra: true },
+  ]) {
+    assert.equal((await submit(JSON.stringify({ ...sampleTimer, ...change }))).status, 400);
+  }
+  assert.equal((await submit("{")).status, 400);
+  options.headers["Content-Type"] = "text/plain";
+  assert.equal((await submit(options.body)).status, 415);
+});

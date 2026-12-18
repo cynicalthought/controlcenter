@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Organize personal tasks, favorite links and income in one place.">
+  <meta name="description" content="Organize AI subscription timers, personal tasks, quick links, income and records in one place.">
   <title>Control Center</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="styles.css">
@@ -16,6 +16,8 @@
     <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18"/></symbol>
     <symbol id="tasks" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7.5 12 3 3 6-6"/></symbol>
     <symbol id="links" viewBox="0 0 24 24"><path d="m10 14 4-4m-5.5 1.5-3 3a3 3 0 0 0 4 4l3-3m-1-7 3-3a3 3 0 0 1 4 4l-3 3" transform="translate(-4 -4) scale(1.333)" stroke-width="1.45"/></symbol>
+    <symbol id="doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
     <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 12-12q1.5-1.5 3 0l1 1q1.5 1.5 0 3L8 20l-5 1Zm10-10 4 4"/></symbol>
@@ -26,7 +28,7 @@
   </svg>
   <header>
     <div class="shell bar">
-      <a class="brand" href="index.html"><img src="mark.svg" alt="" width="31" height="31">Control Center</a>
+      <a class="brand" href="index.html"><img src="mark.svg" alt="" width="30" height="30">Control Center</a>
       <nav aria-label="Main navigation">
         <a href="index.html" aria-current="page">Overview</a>
         <a href="income.html">Income</a>
@@ -47,6 +49,19 @@
       <div class="progress"><progress aria-label="Tasks completed"></progress><span id="summary" aria-live="polite"></span></div>
     </div>
     <p id="warning" role="alert" hidden>Storage is unavailable. Changes may be lost when you leave this page.</p>
+
+    <section class="ai-panel" aria-labelledby="ai-heading">
+      <div class="ai-panel-head">
+        <div>
+          <h2 id="ai-heading"><svg aria-hidden="true"><use href="#bolt"/></svg>AI subscriptions &amp; reset timers</h2>
+          <p class="ai-panel-sub">Track active cooldowns across all four subscriptions. Timers sync across signed-in devices.</p>
+        </div>
+        <span id="ai-summary" class="ai-summary-pill" aria-live="polite">Checking timers…</span>
+      </div>
+      <p id="ai-sync-note" class="ai-sync-note" role="status" hidden></p>
+      <div id="ai-grid" class="ai-grid"></div>
+    </section>
+
     <div class="panels">
       <section aria-labelledby="task-heading">
         <div class="heading">
@@ -80,14 +95,18 @@
         <div class="empty" id="no-links" hidden><strong>No shortcuts yet</strong>Add a link to a site you visit often.</div>
       </section>
     </div>
+
     <section class="documents" aria-labelledby="documents-heading">
-      <h2 id="documents-heading"><svg aria-hidden="true"><use href="#links"/></svg>Documents</h2>
+      <h2 id="documents-heading"><svg aria-hidden="true"><use href="#doc"/></svg>Documents</h2>
       <div class="document-row">
         <div>
-          <a href="/title.html">Land Registry title register</a>
-          <p>Completion of registration and the official copy of the register, set out as a digital record.</p>
+          <a class="document-title" href="/title.html">Land Registry title register</a>
+          <p>Completion letter and official copy of the register, interpreted and formatted as a digital record.</p>
         </div>
-        <a href="/mavrommatis-compreg.pdf" download="Mavrommatis.compreg.pdf">Download original scan</a>
+        <div class="document-actions">
+          <a class="primary" href="/title.html">Open digital record</a>
+          <a class="outlined" href="/mavrommatis-compreg.pdf" download="Mavrommatis.compreg.pdf">Download original scan</a>
+        </div>
       </div>
     </section>
   </main>
@@ -112,6 +131,29 @@
       <button class="icon"><svg><use href="#edit"/></svg></button>
     </li>
   </template>
+  <template id="ai-card-tpl">
+    <article class="ai-card">
+      <div class="ai-card-top">
+        <div class="ai-id">
+          <span class="ai-mark" aria-hidden="true"></span>
+          <div>
+            <div class="ai-name"></div>
+            <div class="ai-plan"></div>
+          </div>
+        </div>
+        <span class="ai-pill"></span>
+      </div>
+      <div class="ai-countdown"></div>
+      <div class="ai-meter" aria-hidden="true"><div class="ai-meter-fill"></div></div>
+      <div class="ai-meta"></div>
+      <div class="ai-actions">
+        <button type="button" class="ai-btn ai-quick"></button>
+        <button type="button" class="ai-btn ai-edit">Set timer</button>
+        <a class="ai-usage-link" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </article>
+  </template>
+
   <dialog aria-labelledby="dialog-title">
     <form>
       <div class="heading">
@@ -131,7 +173,43 @@
       <fieldset id="settings-fields" hidden disabled>
         <label>Your name (optional)<input id="name" maxlength="24" autocomplete="given-name" placeholder="For your greeting"></label>
         <label>Clock format<select id="format"><option value="12">12-hour</option><option value="24">24-hour</option></select></label>
-        <small>Tasks, links and preferences are saved in this browser on this device.</small>
+        <small>Tasks, links and preferences are saved in this browser. AI reset timers sync across devices.</small>
+      </fieldset>
+      <fieldset id="timer-fields" hidden disabled>
+        <div class="field-row">
+          <label>Status
+            <select id="timer-status">
+              <option value="limited">Limited (cooldown)</option>
+              <option value="watch">Watch (nearing cap)</option>
+              <option value="ready">Ready (no active limit)</option>
+            </select>
+          </label>
+          <label>Quota window
+            <select id="timer-window">
+              <option value="5">5-hour window</option>
+              <option value="24">24-hour window</option>
+              <option value="72">72-hour window</option>
+              <option value="168">7-day window</option>
+              <option value="720">30-day cycle</option>
+            </select>
+          </label>
+        </div>
+        <label>Resets in (quick duration)
+          <input id="timer-duration" placeholder="e.g. 4h 45m, 63h, or 30m">
+        </label>
+        <div class="ai-presets" aria-label="Quick duration presets">
+          <button type="button" class="ai-preset" data-preset="5h">+5h</button>
+          <button type="button" class="ai-preset" data-preset="24h">+24h</button>
+          <button type="button" class="ai-preset" data-preset="7d">+7d</button>
+          <button type="button" class="ai-preset" data-preset="clear">Mark ready</button>
+        </div>
+        <label>Or exact reset date &amp; time
+          <input id="timer-exact" type="datetime-local">
+        </label>
+        <label>Note (optional)
+          <input id="timer-note" maxlength="160" placeholder="e.g. 5-hour cap or 3rd-party model limit">
+        </label>
+        <small>Enter either a countdown duration (like <code>4h 44m</code>) or an exact reset time. Saved to your protected database.</small>
       </fieldset>
       <div class="actions">
         <button id="remove" type="button">Delete</button>
