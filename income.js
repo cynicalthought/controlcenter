@@ -19,7 +19,8 @@ function isEntry(entry) {
     typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
     Object.hasOwn(countries, entry.country) && Object.values(currencies).includes(entry.currency) &&
     Number.isSafeInteger(entry.gross) && entry.gross > 0 &&
-    Number.isSafeInteger(entry.withheld) && entry.withheld >= 0 && entry.withheld <= entry.gross;
+    Number.isSafeInteger(entry.fees ?? 0) && (entry.fees ?? 0) >= 0 &&
+    Number.isSafeInteger(entry.withheld) && entry.withheld >= 0 && entry.withheld + (entry.fees ?? 0) <= entry.gross;
 }
 
 function readEntries() {
@@ -57,35 +58,40 @@ function money(cents, currency) {
 }
 
 function filteredEntries() {
-  const { from, through, country } = Object.fromEntries(new FormData(filters));
+  const { from, through, country, source } = Object.fromEntries(new FormData(filters));
   const invalid = from && through && from > through;
   document.querySelector("#filter-warning").hidden = !invalid;
   if (invalid) return [];
 
+  const sourceQuery = source.trim().toLowerCase();
   return entries.filter(entry =>
     (!from || entry.date >= from) && (!through || entry.date <= through) &&
-    (!country || entry.country === country)
+    (!country || entry.country === country) && entry.source.toLowerCase().includes(sourceQuery)
   ).sort((a, b) => b.date.localeCompare(a.date));
 }
 
-function renderSummary(visibleEntries) {
+function groupedTotals(visibleEntries, byMonth = false) {
   const totals = new Map();
   for (const entry of visibleEntries) {
-    const key = `${entry.country}:${entry.currency}`;
-    const group = totals.get(key) ?? { country: entry.country, currency: entry.currency, gross: 0, withheld: 0 };
+    const month = byMonth ? entry.date.slice(0, 7) : "";
+    const key = `${month}:${entry.country}:${entry.currency}`;
+    const group = totals.get(key) ?? { month, country: entry.country, currency: entry.currency, gross: 0, fees: 0, withheld: 0 };
     group.gross += entry.gross;
+    group.fees += entry.fees ?? 0;
     group.withheld += entry.withheld;
     totals.set(key, group);
   }
+  return [...totals.keys()].sort().reverse().map(key => totals.get(key));
+}
 
+function renderSummary(visibleEntries) {
   const cards = [];
-  for (const key of [...totals.keys()].sort().reverse()) {
-    const { country, currency, gross, withheld } = totals.get(key);
+  for (const { country, currency, gross, fees, withheld } of groupedTotals(visibleEntries)) {
     const card = element("div", "");
     card.className = "summary-card";
     card.append(element("h3", `${countries[country]} · ${currency}`));
     const breakdown = document.createElement("dl");
-    for (const [label, cents] of [["Gross income", gross], ["Tax withheld", withheld], ["Net income", gross - withheld]]) {
+    for (const [label, cents] of [["Gross income", gross], ["Fees deducted", fees], ["Tax withheld", withheld], ["Net income", gross - fees - withheld]]) {
       breakdown.append(element("dt", label), element("dd", money(cents, currency)));
     }
     card.append(breakdown);
@@ -94,9 +100,25 @@ function renderSummary(visibleEntries) {
   document.querySelector("#summary").replaceChildren(...cards);
 }
 
+function renderMonthly(visibleEntries) {
+  document.querySelector("#monthly").hidden = !visibleEntries.length;
+  const rows = groupedTotals(visibleEntries, true).map(({ month, country, currency, gross, fees, withheld }) => {
+    const row = document.createElement("tr");
+    for (const value of [
+      month, countries[country], currency, money(gross, currency), money(fees, currency),
+      money(withheld, currency), money(gross - fees - withheld, currency)
+    ]) {
+      row.append(element("td", value));
+    }
+    return row;
+  });
+  document.querySelector("#monthly-totals").replaceChildren(...rows);
+}
+
 function render() {
   const visibleEntries = filteredEntries();
   renderSummary(visibleEntries);
+  renderMonthly(visibleEntries);
   document.querySelector("#records").hidden = !visibleEntries.length;
   const empty = document.querySelector("#empty");
   empty.hidden = Boolean(visibleEntries.length);
@@ -107,7 +129,8 @@ function render() {
     const row = document.createElement("tr");
     for (const value of [
       entry.date, entry.source, countries[entry.country], money(entry.gross, entry.currency),
-      money(entry.withheld, entry.currency), money(entry.gross - entry.withheld, entry.currency)
+      money(entry.fees ?? 0, entry.currency), money(entry.withheld, entry.currency),
+      money(entry.gross - (entry.fees ?? 0) - entry.withheld, entry.currency)
     ]) {
       row.append(element("td", value));
     }
@@ -162,16 +185,17 @@ form.addEventListener("submit", event => {
     return;
   }
   const gross = Math.round(Number(data.gross) * 100);
+  const fees = Math.round(Number(data.fees) * 100);
   const withheld = Math.round(Number(data.withheld) * 100);
-  if (withheld > gross) {
-    form.elements.withheld.setCustomValidity("Tax withheld cannot exceed gross income.");
+  if (fees + withheld > gross) {
+    form.elements.withheld.setCustomValidity("Fees and tax withheld together cannot exceed gross income.");
     form.elements.withheld.reportValidity();
     return;
   }
 
   const entry = {
     id: editingId ?? crypto.randomUUID(),
-    source, date: data.date, country: data.country, currency: data.currency, gross, withheld
+    source, date: data.date, country: data.country, currency: data.currency, gross, fees, withheld
   };
   if (!isEntry(entry)) {
     status.textContent = "Enter a date with a four-digit year and valid amounts.";
@@ -195,6 +219,7 @@ document.querySelector("#entries").addEventListener("click", event => {
     form.elements.source.setCustomValidity("");
     for (const name of ["source", "date", "country", "currency"]) form.elements[name].value = entry[name];
     form.elements.gross.value = (entry.gross / 100).toFixed(2);
+    form.elements.fees.value = ((entry.fees ?? 0) / 100).toFixed(2);
     form.elements.withheld.value = (entry.withheld / 100).toFixed(2);
     editingId = entry.id;
     submitButton.textContent = "Save changes";
@@ -227,12 +252,12 @@ function csvField(value) {
 }
 
 exportButton.addEventListener("click", () => {
-  const rows = [["Date received", "Source", "Country", "Currency", "Gross income", "Tax withheld", "Net income"]];
+  const rows = [["Date received", "Source", "Country", "Currency", "Gross income", "Fees deducted", "Tax withheld", "Net income"]];
   for (const entry of filteredEntries()) {
     rows.push([
       entry.date, entry.source, countries[entry.country], entry.currency,
-      (entry.gross / 100).toFixed(2), (entry.withheld / 100).toFixed(2),
-      ((entry.gross - entry.withheld) / 100).toFixed(2)
+      (entry.gross / 100).toFixed(2), ((entry.fees ?? 0) / 100).toFixed(2),
+      (entry.withheld / 100).toFixed(2), ((entry.gross - (entry.fees ?? 0) - entry.withheld) / 100).toFixed(2)
     ]);
   }
   const csv = rows.map(row => row.map(csvField).join(",")).join("\r\n") + "\r\n";

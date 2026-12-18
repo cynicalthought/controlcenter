@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Track income and tax withheld for the United Kingdom and Greece.">
   <title>Income ledger · Control Center</title>
+  <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="income.css">
   <script src="income.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <a class="brand" href="index.html">Control Center</a>
+      <a class="brand" href="index.html"><img src="mark.svg" alt="" width="31" height="31">Control Center</a>
       <nav aria-label="Main navigation">
         <a href="index.html">Overview</a>
         <a href="income.html" aria-current="page">Income</a>
@@ -39,10 +40,23 @@
             <option value="GR">Greece</option>
           </select>
         </label>
+        <label>Income source <input name="source" type="search" placeholder="e.g. Airbnb"></label>
         <button type="reset" class="secondary">Clear filters</button>
       </form>
       <p id="filter-warning" role="status" hidden>Choose an end date on or after the start date.</p>
       <div id="summary" class="summary" aria-live="polite"></div>
+      <details id="monthly" open hidden>
+        <summary>Monthly breakdown</summary>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Monthly income breakdown table">
+          <table>
+            <thead>
+              <tr><th scope="col">Month received</th><th scope="col">Country</th><th scope="col">Currency</th>
+                <th scope="col">Gross</th><th scope="col">Fees</th><th scope="col">Tax withheld</th><th scope="col">Net</th></tr>
+            </thead>
+            <tbody id="monthly-totals"></tbody>
+          </table>
+        </div>
+      </details>
     </section>
 
     <section class="panel" aria-labelledby="entry-heading">
@@ -63,10 +77,11 @@
           </select>
         </label>
         <label>Gross income <input type="number" name="gross" min="0.01" max="999999999.99" step="0.01" inputmode="decimal" required></label>
+        <label>Fees deducted <input type="number" name="fees" min="0" max="999999999.99" step="0.01" inputmode="decimal" value="0"></label>
         <label>Tax withheld <input type="number" name="withheld" min="0" max="999999999.99" step="0.01" inputmode="decimal" value="0"></label>
         <button type="submit">Add entry</button>
       </form>
-      <p class="muted">Net is gross income minus recorded tax withheld. The ledger does not calculate tax owed.</p>
+      <p class="muted">Net is gross income minus recorded fees and tax withheld. The ledger does not calculate tax owed.</p>
       <p id="entry-status" role="status"></p>
     </section>
 
@@ -78,7 +93,7 @@
           <thead>
             <tr>
               <th scope="col">Date received</th><th scope="col">Source</th><th scope="col">Country</th>
-              <th scope="col">Gross</th><th scope="col">Withheld</th><th scope="col">Net</th><th scope="col">Actions</th>
+              <th scope="col">Gross</th><th scope="col">Fees</th><th scope="col">Tax withheld</th><th scope="col">Net</th><th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody id="entries"></tbody>
