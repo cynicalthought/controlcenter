@@ -19,7 +19,7 @@ if (!report.includes(opening)) {
 const files = [
   "index.html", "styles.css", "app.js", "mark.svg", "lake.webp",
   "income.html", "income.css", "income.js", "report.css", "report.js",
-  "tavros.html", "tavros.css"
+  "tavros.html", "tavros.css", "title.css"
 ];
 const designRoot = resolve(process.argv[3] ?? resolve(homedir(), "Documents", "apartment-3d"));
 const designs = [
@@ -28,7 +28,9 @@ const designs = [
 ];
 const documentName = "mavrommatis-compreg.pdf";
 const documentSource = resolve(dirname(resolve(reportPath)), "Mavrommatis.compreg.pdf");
-const allowedPaths = new Set([...files, "airbnb-report.html", "tavros", documentName]);
+const titleName = "title.html";
+const titleSource = resolve(dirname(resolve(reportPath)), "title-register.html");
+const allowedPaths = new Set([...files, "airbnb-report.html", "tavros", documentName, titleName]);
 for (const design of designs) {
   const dir = `tavros/${design.target}`;
   allowedPaths.add(dir);
@@ -49,7 +51,8 @@ await mkdir(fileURLToPath(assets), { recursive: true, mode: 0o700 });
 await checkStage(assets);
 await Promise.all([
   ...files.map(file => copyFile(new URL(file, site), new URL(file, assets))),
-  copyFile(documentSource, new URL(documentName, assets))
+  copyFile(documentSource, new URL(documentName, assets)),
+  copyFile(titleSource, new URL(titleName, assets))
 ]);
 for (const design of designs) {
   const dir = new URL(`tavros/${design.target}/`, assets);
@@ -75,6 +78,7 @@ const reportHeader = `<header class="report-header">
       <a href="/">Overview</a>
       <a href="/income.html">Income</a>
       <a href="/airbnb-report.html" aria-current="page">Airbnb report</a>
+      <a href="/title.html">Title</a>
       <a href="/tavros.html">Remodel</a>
       <a href="/logout">Sign out</a>
     </nav>

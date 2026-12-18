@@ -206,8 +206,8 @@ small { color: var(--muted); }
   .time { font-size: .85rem; padding-right: .55rem; }
   .time svg { display: none; }
   .utilities { gap: .25rem; }
-  nav { order: 1; width: 100%; height: 46px; gap: 1.5rem; }
-  nav a { font-size: .9rem; }
+  nav { order: 1; width: 100%; min-height: 46px; height: auto; gap: .35rem 1rem; flex-wrap: wrap; }
+  nav a { font-size: .9rem; min-height: 40px; }
   nav a:last-child { margin-left: auto; }
   main { padding-block: 1rem 2rem; }
   .hero, .hero:has(.personalized) {
@@ -256,3 +256,4 @@ small { color: var(--muted); }
 }
 .document-row a { color: var(--green); font-weight: 600; overflow-wrap: anywhere; }
 .document-row a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.document-row p { margin: .2rem 0 0; color: var(--muted); font-size: .9rem; font-weight: 400; }
