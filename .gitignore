@@ -1,0 +1,4 @@
+.worker-assets/
+.wrangler/
+.dev.vars*
+.env*

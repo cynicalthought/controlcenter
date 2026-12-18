@@ -54,3 +54,4 @@ td button { font-size: .85rem; margin-right: .25rem; }
 .brand { display: inline-flex; gap: .55rem; align-items: center; }
 details { margin-top: 1rem; }
 summary { cursor: pointer; font-weight: 650; color: var(--accent); }
+.report-link a { color: var(--accent); font-weight: 650; text-underline-offset: .2em; }

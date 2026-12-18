@@ -1,0 +1,22 @@
+{
+  "name": "controlcenter",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".worker-assets",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "secrets": {
+    "required": ["SITE_PASSWORD", "SESSION_SECRET"]
+  },
+  "ratelimits": [
+    {
+      "name": "LOGIN_LIMITER",
+      "namespace_id": "1612948227",
+      "simple": { "limit": 5, "period": 60 }
+    }
+  ]
+}
