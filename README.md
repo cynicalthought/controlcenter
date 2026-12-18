@@ -16,7 +16,7 @@ Deploy the private report from a local machine with access to it.
 
 ```sh
 node --test worker/*.test.mjs
-node scripts/prepare-assets.mjs "/path/to/Airbnb UK income.html"
+node scripts/prepare-assets.mjs "/path/to/Airbnb UK income.html" "/path/to/apartment-3d"
 npx wrangler deploy
 ```
 
@@ -31,3 +31,7 @@ Apply pending database migrations before deploying Worker changes.
 ```sh
 npx wrangler d1 migrations apply controlcenter-airbnb --remote
 ```
+
+## Tavros Apartment Remodel
+
+The Remodel page links to the original studio and hotel-suite walkthroughs and renders. The prepare script stages the `boutique` and `hotel` exports from the apartment design folder alongside the report. The optional design folder argument defaults to `~/Documents/apartment-3d`. The assets stay behind site sign-in and out of Git.

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="View the original studio room and hotel suite renders and explore both Tavros apartment concepts in 3D.">
+  <title>Tavros Apartment Remodel · Control Center</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tavros.css">
+</head>
+<body>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+  </svg>
+  <header>
+    <div class="shell bar">
+      <a class="brand" href="index.html"><img src="mark.svg" alt="" width="31" height="31">Control Center</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="income.html">Income</a>
+        <a href="tavros.html" aria-current="page">Remodel</a>
+        <a href="/logout">Sign out</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>Tavros Apartment Remodel</h1>
+    <p class="intro">Explore either concept in 3D or select a render to see the full-size original.</p>
+    <div class="concepts">
+      <section aria-labelledby="studio-heading">
+        <h2 id="studio-heading">Studio room</h2>
+        <a class="overview" href="/tavros/studio/overview.png">
+          <img src="/tavros/studio/overview.png" alt="Studio room overview, full-size render">
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <div class="details">
+          <a href="/tavros/studio/desk_wardrobe.png" aria-label="Desk and wardrobe, full-size studio render">
+            <img src="/tavros/studio/desk_wardrobe.png" alt="">Desk and wardrobe
+          </a>
+          <a href="/tavros/studio/fitted_wall.png" aria-label="Fitted wall, full-size studio render">
+            <img src="/tavros/studio/fitted_wall.png" alt="">Fitted wall
+          </a>
+        </div>
+        <a class="primary" href="/tavros/studio/apartment.html" aria-label="Open 3D walkthrough of the studio room">
+          <svg aria-hidden="true"><use href="#cube"/></svg>Open 3D walkthrough
+        </a>
+      </section>
+      <section aria-labelledby="hotel-heading">
+        <h2 id="hotel-heading">Whole-apartment hotel suite</h2>
+        <a class="overview" href="/tavros/hotel/overview.png">
+          <img src="/tavros/hotel/overview.png" alt="Whole-apartment hotel suite overview, full-size render">
+          <svg aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <div class="details">
+          <a href="/tavros/hotel/galley.png" aria-label="Galley kitchen, full-size hotel suite render">
+            <img src="/tavros/hotel/galley.png" alt="">Galley kitchen
+          </a>
+          <a href="/tavros/hotel/bath.png" aria-label="Bathroom, full-size hotel suite render">
+            <img src="/tavros/hotel/bath.png" alt="">Bathroom
+          </a>
+          <a href="/tavros/hotel/fitted_wall.png" aria-label="Fitted wall, full-size hotel suite render">
+            <img src="/tavros/hotel/fitted_wall.png" alt="">Fitted wall
+          </a>
+        </div>
+        <a class="primary" href="/tavros/hotel/apartment.html" aria-label="Open 3D walkthrough of the whole-apartment hotel suite">
+          <svg aria-hidden="true"><use href="#cube"/></svg>Open 3D walkthrough
+        </a>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

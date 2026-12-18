@@ -1,4 +1,5 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,16 +18,51 @@ if (!report.includes(opening)) {
 
 const files = [
   "index.html", "styles.css", "app.js", "mark.svg", "lake.webp",
-  "income.html", "income.css", "income.js", "report.css", "report.js"
+  "income.html", "income.css", "income.js", "report.css", "report.js",
+  "tavros.html", "tavros.css"
 ];
-await mkdir(fileURLToPath(assets), { recursive: true, mode: 0o700 });
-const allowedFiles = new Set([...files, "airbnb-report.html"]);
-for (const existing of await readdir(assets, { withFileTypes: true })) {
-  if (!existing.isFile() || !allowedFiles.has(existing.name)) {
-    throw new Error(`Unexpected deployment file: ${existing.name}`);
+const designRoot = resolve(process.argv[3] ?? resolve(homedir(), "Documents", "apartment-3d"));
+const designs = [
+  { source: "boutique", target: "studio", title: "Tavros Studio Room", renders: ["overview", "desk_wardrobe", "fitted_wall"] },
+  { source: "hotel", target: "hotel", title: "Tavros Whole-Apartment Hotel Suite", renders: ["overview", "galley", "bath", "fitted_wall"] }
+];
+const allowedPaths = new Set([...files, "airbnb-report.html", "tavros"]);
+for (const design of designs) {
+  const dir = `tavros/${design.target}`;
+  allowedPaths.add(dir);
+  allowedPaths.add(`${dir}/apartment.html`);
+  for (const name of design.renders) allowedPaths.add(`${dir}/${name}.png`);
+}
+async function checkStage(directory, prefix = "") {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const name = `${prefix}${entry.name}`;
+    const expectedDirectory = name === "tavros" || designs.some(design => name === `tavros/${design.target}`);
+    if (!allowedPaths.has(name) || (expectedDirectory ? !entry.isDirectory() : !entry.isFile())) {
+      throw new Error(`Unexpected deployment file: ${name}`);
+    }
+    if (expectedDirectory) await checkStage(new URL(`${entry.name}/`, directory), `${name}/`);
   }
 }
+await mkdir(fileURLToPath(assets), { recursive: true, mode: 0o700 });
+await checkStage(assets);
 await Promise.all(files.map(file => copyFile(new URL(file, site), new URL(file, assets))));
+for (const design of designs) {
+  const dir = new URL(`tavros/${design.target}/`, assets);
+  const viewer = await readFile(resolve(designRoot, design.source, "apartment.html"), "utf8");
+  if (!viewer.includes("<header>") || !viewer.includes("</style></head>")) {
+    throw new Error(`Unexpected viewer markup for ${design.target}.`);
+  }
+  const linkStyle = ".back-link{border:1px solid #72807c;border-radius:8px;padding:7px 12px;background:#232c29;color:#fff;text-decoration:none}.back-link:focus-visible{outline:2px solid #e8b84a;outline-offset:3px}";
+  const html = viewer.replace(/<title>[^<]*<\/title>/, `<title>${design.title} · Control Center</title>`)
+    .replace("</style></head>", linkStyle + "</style></head>")
+    .replace("<header>", '<header><a class="back-link" href="/tavros.html">Back to remodel</a>');
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  await writeFile(new URL("apartment.html", dir), html, { mode: 0o600 });
+  await Promise.all(design.renders.map(name => copyFile(
+    resolve(designRoot, design.source, "renders", `${name}.png`),
+    new URL(`${name}.png`, dir)
+  )));
+}
 const reportHeader = `<header class="report-header">
   <div class="report-header-inner">
     <a class="report-brand" href="/"><img src="/mark.svg" alt="" width="31" height="31">Control Center</a>
@@ -34,6 +70,7 @@ const reportHeader = `<header class="report-header">
       <a href="/">Overview</a>
       <a href="/income.html">Income</a>
       <a href="/airbnb-report.html" aria-current="page">Airbnb report</a>
+      <a href="/tavros.html">Remodel</a>
       <a href="/logout">Sign out</a>
     </nav>
   </div>
