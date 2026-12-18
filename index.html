@@ -52,12 +52,12 @@
           <button class="primary" id="new-task"><svg><use href="#plus"/></svg>Add task</button>
         </div>
         <div class="controls">
-          <div id="filters" role="group" aria-label="Filter tasks">
+          <div id="filters" class="task-filters" role="group" aria-label="Filter tasks">
             <button aria-pressed="true">All</button>
             <button aria-pressed="false">Open</button>
             <button aria-pressed="false">Completed</button>
           </div>
-          <label class="sorting"><svg><use href="#sort"/></svg><span>Sort</span>
+          <label class="sorting"><svg aria-hidden="true"><use href="#sort"/></svg>
             <select id="sort-by" aria-label="Sort tasks">
               <option value="recent">Newest first</option>
               <option value="oldest">Oldest first</option>
@@ -72,7 +72,7 @@
       <section aria-labelledby="link-heading">
         <div class="heading">
           <h2 id="link-heading"><svg><use href="#links"/></svg>Quick links</h2>
-          <button class="icon outlined" id="new-link" aria-label="Add link" title="Add link"><svg><use href="#plus"/></svg></button>
+          <button class="outlined" id="new-link"><svg aria-hidden="true"><use href="#plus"/></svg>Add link</button>
         </div>
         <ul id="link-grid"></ul>
         <div class="empty" id="no-links" hidden><strong>No shortcuts yet</strong>Add a link to a site you visit often.</div>

@@ -20,16 +20,26 @@ function form(status = 200, error = "", logout = false) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${error ? "Error · " : ""}${title} · Control Center</title>
 <style>
-  body { margin:0; background:#f3f5f8; color:#152439; font:1rem/1.5 system-ui,sans-serif }
-  main { max-width:22rem; margin:12vh auto; padding:2rem }
-  h1 { margin:.25rem 0 1.5rem; line-height:1.2 }
-  form { display:grid; gap:.75rem }
-  input,button { min-width:0; padding:.75rem; font:inherit; border:1px solid #68778a; border-radius:.5rem }
-  button { background:#164988; color:white; cursor:pointer; font-weight:600 }
-  :focus-visible { outline:3px solid #1961b9; outline-offset:3px }
-  [role=alert] { color:#982525 }
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100svh; display:grid; place-items:center; padding:1.25rem;
+    background:#f5f5ee; color:#1d2b24; font:1rem/1.5 system-ui,sans-serif }
+  main { width:min(100%,26rem); padding:clamp(1.35rem,5vw,2.25rem); background:#fffefa;
+    border:1px solid #dedfd6; border-radius:1rem; box-shadow:0 12px 32px #1d2b240d }
+  .brand { display:flex; align-items:center; gap:.55rem; margin:0 0 1.35rem;
+    font-size:.9rem; font-weight:750; color:#20553f }
+  .brand-mark { width:.7rem; height:.7rem; border-radius:.18rem; background:#20553f }
+  h1 { margin:0 0 1.25rem; font-size:clamp(1.75rem,7vw,2.1rem); line-height:1.14; letter-spacing:-.04em }
+  form { display:grid; gap:.6rem }
+  label { font-size:.9rem; font-weight:650 }
+  input,button { width:100%; min-height:2.85rem; padding:.6rem .8rem; font:inherit;
+    border:1px solid #879488; border-radius:.5rem }
+  input { color:#1d2b24; background:#fffefa }
+  button { margin-top:.3rem; background:#20553f; border-color:#20553f; color:white; cursor:pointer; font-weight:700 }
+  button:hover { background:#173f2e }
+  :focus-visible { outline:3px solid #34796c; outline-offset:3px }
+  [role=alert] { margin:0 0 .9rem; color:#8d2923 }
 </style></head>
-<body><main>Control Center<h1>${title}</h1>
+<body><main><p class="brand"><span class="brand-mark" aria-hidden="true"></span>Control Center</p><h1>${title}</h1>
 ${error ? `<p id="error" role="alert">${error}</p>` : ""}
 <form method="post" action="${logout ? "/logout" : "/login"}">
 ${logout ? "" : `<label for="password">Password</label>

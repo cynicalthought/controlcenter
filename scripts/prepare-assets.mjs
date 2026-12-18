@@ -17,7 +17,7 @@ if (!report.includes(opening)) {
 
 const files = [
   "index.html", "styles.css", "app.js", "mark.svg", "lake.webp",
-  "income.html", "income.css", "income.js"
+  "income.html", "income.css", "income.js", "report.css"
 ];
 await mkdir(fileURLToPath(assets), { recursive: true, mode: 0o700 });
 const allowedFiles = new Set([...files, "airbnb-report.html"]);
@@ -27,11 +27,18 @@ for (const existing of await readdir(assets, { withFileTypes: true })) {
   }
 }
 await Promise.all(files.map(file => copyFile(new URL(file, site), new URL(file, assets))));
-const reportNavigation = `<nav aria-label="Main navigation"><a href="/income.html">Back to income ledger</a><a href="/">Overview</a><a href="/logout">Sign out</a></nav>`;
-const reportStyles = `<link rel="icon" href="/mark.svg"><style>
-main{width:min(950px,calc(100% - 2rem));padding-block:1.75rem}
-nav{display:flex;flex-wrap:wrap;gap:1.25rem;margin-bottom:1.25rem;color:#20553f}
-html{background:#f5f5ee}
-</style>`;
-const protectedReport = report.replace(opening, reportStyles + opening + reportNavigation);
+const reportHeader = `<header class="report-header">
+  <div class="report-header-inner">
+    <a class="report-brand" href="/"><img src="/mark.svg" alt="" width="31" height="31">Control Center</a>
+    <nav aria-label="Main navigation">
+      <a href="/">Overview</a>
+      <a href="/income.html">Income</a>
+      <a href="/airbnb-report.html" aria-current="page">Airbnb report</a>
+      <a href="/logout">Sign out</a>
+    </nav>
+  </div>
+</header>`;
+const reportStyles = '<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/report.css">';
+const protectedReport = report.replace(/<style id="report-styles">[\s\S]*?<\/style>/, "")
+  .replace(opening, reportStyles + reportHeader + opening);
 await writeFile(new URL("airbnb-report.html", assets), protectedReport, { mode: 0o600 });

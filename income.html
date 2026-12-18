@@ -6,12 +6,13 @@
   <meta name="description" content="Track income and tax withheld for the United Kingdom and Greece.">
   <title>Income ledger · Control Center</title>
   <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="income.css">
   <script src="income.js" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="shell topbar-inner">
+    <div class="shell bar topbar-inner">
       <a class="brand" href="index.html"><img src="mark.svg" alt="" width="31" height="31">Control Center</a>
       <nav aria-label="Main navigation">
         <a href="index.html">Overview</a>
@@ -21,16 +22,27 @@
     </div>
   </header>
   <main class="shell">
-    <h1>Income ledger</h1>
-    <p class="intro">Track income and tax withheld for the United Kingdom and Greece, in the currency you received.</p>
-    <p class="report-link"><a href="airbnb-report.html">View UK Airbnb income and expenses</a></p>
-    <p class="muted">Entries stay in this browser. Export a CSV to keep a copy.</p>
+    <div class="ledger-heading">
+      <div>
+        <h1>Income ledger</h1>
+        <p class="intro">Track UK and Greek income, fees and tax withheld in the currency received.</p>
+      </div>
+      <a class="report-link" href="airbnb-report.html">UK Airbnb income and expenses
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </a>
+    </div>
     <p id="storage-warning" role="status" hidden></p>
 
     <section class="panel" aria-labelledby="summary-heading">
       <div class="section-head">
         <h2 id="summary-heading">Income summary</h2>
-        <button type="button" class="secondary" id="export" disabled>Export filtered CSV</button>
+        <div class="filter-actions">
+          <button type="reset" form="filters" class="clear">Clear filters</button>
+          <button type="button" class="outlined" id="export" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+            Export filtered CSV
+          </button>
+        </div>
       </div>
       <form class="filters" id="filters">
         <label>From <input name="from" type="date"></label>
@@ -43,7 +55,6 @@
           </select>
         </label>
         <label>Income source <input name="source" type="search" placeholder="e.g. Airbnb"></label>
-        <button type="reset" class="secondary">Clear filters</button>
       </form>
       <p id="filter-warning" role="status" hidden>Choose an end date on or after the start date.</p>
       <div id="summary" class="summary" aria-live="polite"></div>
@@ -81,14 +92,17 @@
         <label>Gross income <input type="number" name="gross" min="0.01" max="999999999.99" step="0.01" inputmode="decimal" required></label>
         <label>Fees deducted <input type="number" name="fees" min="0" max="999999999.99" step="0.01" inputmode="decimal" value="0"></label>
         <label>Tax withheld <input type="number" name="withheld" min="0" max="999999999.99" step="0.01" inputmode="decimal" value="0"></label>
-        <button type="submit">Add entry</button>
+        <button type="submit" class="primary">Add entry</button>
       </form>
-      <p class="muted">Net is gross income minus recorded fees and tax withheld. The ledger does not calculate tax owed.</p>
+      <p class="muted">Net income is gross income less fees and tax withheld. The ledger does not calculate tax owed.</p>
       <p id="entry-status" role="status"></p>
     </section>
 
     <section class="panel" aria-labelledby="records-heading">
-      <h2 id="records-heading">Income entries</h2>
+      <div class="section-head">
+        <h2 id="records-heading">Income entries</h2>
+        <p class="muted">Entries stay in this browser. Export a CSV to keep a copy.</p>
+      </div>
       <p id="empty">No income entries yet.</p>
       <div id="records" class="table-wrap" tabindex="0" role="region" aria-label="Income entries table" hidden>
         <table>
