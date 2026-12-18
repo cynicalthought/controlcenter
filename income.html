@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Track income and tax withheld for the United Kingdom and Greece.">
+  <title>Income ledger · Control Center</title>
+  <link rel="stylesheet" href="income.css">
+  <script src="income.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="index.html">Control Center</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="income.html" aria-current="page">Income</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>Income ledger</h1>
+    <p class="intro">Track income and tax withheld for the United Kingdom and Greece, in the currency you received.</p>
+    <p class="muted">Entries stay in this browser. Export a CSV to keep a copy.</p>
+    <p id="storage-warning" role="status" hidden></p>
+
+    <section class="panel" aria-labelledby="summary-heading">
+      <div class="section-head">
+        <h2 id="summary-heading">Income summary</h2>
+        <button type="button" class="secondary" id="export" disabled>Export filtered CSV</button>
+      </div>
+      <form class="filters" id="filters">
+        <label>From <input name="from" type="date"></label>
+        <label>Through <input name="through" type="date"></label>
+        <label>Country
+          <select name="country">
+            <option value="">All countries</option>
+            <option value="UK">United Kingdom</option>
+            <option value="GR">Greece</option>
+          </select>
+        </label>
+        <button type="reset" class="secondary">Clear filters</button>
+      </form>
+      <p id="filter-warning" role="status" hidden>Choose an end date on or after the start date.</p>
+      <div id="summary" class="summary" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="entry-heading">
+      <h2 id="entry-heading">Add income</h2>
+      <form class="entry-form" id="entry-form">
+        <label>Income source <input name="source" required maxlength="100" placeholder="Employer or client"></label>
+        <label>Date received <input type="date" name="date" required></label>
+        <label>Country
+          <select name="country">
+            <option value="UK">United Kingdom</option>
+            <option value="GR">Greece</option>
+          </select>
+        </label>
+        <label>Currency
+          <select name="currency">
+            <option value="GBP">GBP · British pound</option>
+            <option value="EUR">EUR · Euro</option>
+          </select>
+        </label>
+        <label>Gross income <input type="number" name="gross" min="0.01" max="999999999.99" step="0.01" inputmode="decimal" required></label>
+        <label>Tax withheld <input type="number" name="withheld" min="0" max="999999999.99" step="0.01" inputmode="decimal" value="0"></label>
+        <button type="submit">Add entry</button>
+      </form>
+      <p class="muted">Net is gross income minus recorded tax withheld. The ledger does not calculate tax owed.</p>
+      <p id="entry-status" role="status"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="records-heading">
+      <h2 id="records-heading">Income entries</h2>
+      <p id="empty">No income entries yet.</p>
+      <div id="records" class="table-wrap" tabindex="0" role="region" aria-label="Income entries table" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Date received</th><th scope="col">Source</th><th scope="col">Country</th>
+              <th scope="col">Gross</th><th scope="col">Withheld</th><th scope="col">Net</th><th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="entries"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
