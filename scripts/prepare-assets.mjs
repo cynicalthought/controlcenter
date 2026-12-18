@@ -30,17 +30,38 @@ const documentName = "mavrommatis-compreg.pdf";
 const documentSource = resolve(dirname(resolve(reportPath)), "Mavrommatis.compreg.pdf");
 const titleName = "title.html";
 const titleSource = resolve(dirname(resolve(reportPath)), "title-register.html");
-const allowedPaths = new Set([...files, "airbnb-report.html", "tavros", documentName, titleName]);
+const saxonRoot = resolve(process.argv[4] ?? resolve(dirname(resolve(reportPath)), "saxon-drive"));
+const saxonName = "saxon.html";
+const saxonStyle = "saxon.css";
+const saxonRenders = ["overview", "upstairs", "exterior", "plan", "walk", "onebed", "premium", "executive", "garden", "cutaway"];
+const saxonPhotos = (await readdir(resolve(saxonRoot, "thumbs"))).filter(name => name.endsWith(".jpg")).sort();
+const saxonViews = (await readdir(resolve(saxonRoot, "views"))).filter(name => name.endsWith(".jpg")).sort();
+if (!saxonPhotos.length || saxonPhotos.join() !== saxonViews.join()) {
+  throw new Error("Saxon Drive needs matching thumbnail and photograph files.");
+}
+const allowedPaths = new Set([...files, "airbnb-report.html", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
 for (const design of designs) {
   const dir = `tavros/${design.target}`;
   allowedPaths.add(dir);
   allowedPaths.add(`${dir}/apartment.html`);
   for (const name of design.renders) allowedPaths.add(`${dir}/${name}.png`);
 }
+allowedPaths.add("saxon/apartment.html");
+allowedPaths.add("saxon/photos.html");
+allowedPaths.add("saxon/catalog.json");
+allowedPaths.add("saxon/renders");
+allowedPaths.add("saxon/thumbs");
+allowedPaths.add("saxon/views");
+for (const name of saxonRenders) allowedPaths.add(`saxon/renders/${name}.jpg`);
+for (const name of saxonPhotos) {
+  allowedPaths.add(`saxon/thumbs/${name}`);
+  allowedPaths.add(`saxon/views/${name}`);
+}
+const saxonDirectories = new Set(["tavros", "saxon", "saxon/renders", "saxon/thumbs", "saxon/views", ...designs.map(design => `tavros/${design.target}`)]);
 async function checkStage(directory, prefix = "") {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const name = `${prefix}${entry.name}`;
-    const expectedDirectory = name === "tavros" || designs.some(design => name === `tavros/${design.target}`);
+    const expectedDirectory = saxonDirectories.has(name);
     if (!allowedPaths.has(name) || (expectedDirectory ? !entry.isDirectory() : !entry.isFile())) {
       throw new Error(`Unexpected deployment file: ${name}`);
     }
@@ -52,8 +73,32 @@ await checkStage(assets);
 await Promise.all([
   ...files.map(file => copyFile(new URL(file, site), new URL(file, assets))),
   copyFile(documentSource, new URL(documentName, assets)),
-  copyFile(titleSource, new URL(titleName, assets))
+  copyFile(titleSource, new URL(titleName, assets)),
+  copyFile(resolve(saxonRoot, saxonName), new URL(saxonName, assets)),
+  copyFile(resolve(saxonRoot, saxonStyle), new URL(saxonStyle, assets))
 ]);
+{
+  const dir = new URL("saxon/", assets);
+  const viewer = await readFile(resolve(saxonRoot, "apartment.html"), "utf8");
+  if (!viewer.includes("<header>") || !viewer.includes("</style></head>")) {
+    throw new Error("Unexpected Saxon Drive viewer markup.");
+  }
+  const linkStyle = ".back-link{border:1px solid #72807c;border-radius:8px;padding:7px 12px;background:#232c29;color:#fff;text-decoration:none}.back-link:focus-visible{outline:2px solid #e8b84a;outline-offset:3px}";
+  const html = viewer.replace(/<title>[^<]*<\/title>/, "<title>72 Saxon Drive · Control Center</title>")
+    .replace("</style></head>", linkStyle + "</style></head>")
+    .replace("<header>", '<header><a class="back-link" href="/saxon.html">Back to Saxon Drive</a>');
+  await mkdir(new URL("renders/", dir), { recursive: true, mode: 0o700 });
+  await mkdir(new URL("thumbs/", dir), { recursive: true, mode: 0o700 });
+  await mkdir(new URL("views/", dir), { recursive: true, mode: 0o700 });
+  await writeFile(new URL("apartment.html", dir), html, { mode: 0o600 });
+  await copyFile(resolve(saxonRoot, "photos.html"), new URL("photos.html", dir));
+  await copyFile(resolve(saxonRoot, "catalog.json"), new URL("catalog.json", dir));
+  await Promise.all([
+    ...saxonRenders.map(name => copyFile(resolve(saxonRoot, "renders", `${name}.jpg`), new URL(`renders/${name}.jpg`, dir))),
+    ...saxonPhotos.map(name => copyFile(resolve(saxonRoot, "thumbs", name), new URL(`thumbs/${name}`, dir))),
+    ...saxonViews.map(name => copyFile(resolve(saxonRoot, "views", name), new URL(`views/${name}`, dir)))
+  ]);
+}
 for (const design of designs) {
   const dir = new URL(`tavros/${design.target}/`, assets);
   const viewer = await readFile(resolve(designRoot, design.source, "apartment.html"), "utf8");
@@ -80,6 +125,7 @@ const reportHeader = `<header class="report-header">
       <a href="/airbnb-report.html" aria-current="page">Airbnb report</a>
       <a href="/title.html">Title</a>
       <a href="/tavros.html">Remodel</a>
+      <a href="/saxon.html">Saxon</a>
       <a href="/logout">Sign out</a>
     </nav>
   </div>
