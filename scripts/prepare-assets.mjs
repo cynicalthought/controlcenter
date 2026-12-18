@@ -1,6 +1,6 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const site = new URL("../", import.meta.url);
@@ -26,7 +26,9 @@ const designs = [
   { source: "boutique", target: "studio", title: "Tavros Studio Room", renders: ["overview", "desk_wardrobe", "fitted_wall"] },
   { source: "hotel", target: "hotel", title: "Tavros Whole-Apartment Hotel Suite", renders: ["overview", "galley", "bath", "fitted_wall"] }
 ];
-const allowedPaths = new Set([...files, "airbnb-report.html", "tavros"]);
+const documentName = "mavrommatis-compreg.pdf";
+const documentSource = resolve(dirname(resolve(reportPath)), "Mavrommatis.compreg.pdf");
+const allowedPaths = new Set([...files, "airbnb-report.html", "tavros", documentName]);
 for (const design of designs) {
   const dir = `tavros/${design.target}`;
   allowedPaths.add(dir);
@@ -45,7 +47,10 @@ async function checkStage(directory, prefix = "") {
 }
 await mkdir(fileURLToPath(assets), { recursive: true, mode: 0o700 });
 await checkStage(assets);
-await Promise.all(files.map(file => copyFile(new URL(file, site), new URL(file, assets))));
+await Promise.all([
+  ...files.map(file => copyFile(new URL(file, site), new URL(file, assets))),
+  copyFile(documentSource, new URL(documentName, assets))
+]);
 for (const design of designs) {
   const dir = new URL(`tavros/${design.target}/`, assets);
   const viewer = await readFile(resolve(designRoot, design.source, "apartment.html"), "utf8");

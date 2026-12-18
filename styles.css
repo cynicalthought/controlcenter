@@ -242,3 +242,17 @@ small { color: var(--muted); }
   .progress { font-size: .8rem; }
   progress { width: 60px; }
 }
+
+.documents { margin-top: 1.5rem; }
+.document-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem 1rem;
+  margin-top: .9rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--line);
+}
+.document-row a { color: var(--green); font-weight: 600; overflow-wrap: anywhere; }
+.document-row a:hover { text-decoration: underline; text-underline-offset: .2em; }

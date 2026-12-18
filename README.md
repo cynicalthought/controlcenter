@@ -12,7 +12,7 @@ Data stays in local storage for this browser profile and site address. It does n
 
 The live site runs on Cloudflare Workers. The Worker authenticates every asset request, including direct requests for the Airbnb report. A successful sign-in sets a cookie that expires after 30 days.
 
-Deploy the private report from a local machine with access to it.
+Deploy from a local machine with access to the private report and the dashboard PDF. Keep `Mavrommatis.compreg.pdf` next to the report so the prepare script can stage it.
 
 ```sh
 node --test worker/*.test.mjs
