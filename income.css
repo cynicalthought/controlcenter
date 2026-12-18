@@ -30,7 +30,6 @@ button:disabled { background: var(--bg); color: var(--muted); border-color: var(
 .panel input[type="date"] { appearance: none; }
 .panel input::-webkit-date-and-time-value { text-align: left; }
 .entry-form + .muted { margin-top: 1rem; }
-.entry-form .secondary { grid-column: -2 / -1; }
 #entry-status { color: var(--green); margin: .75rem 0 0; font-weight: 600; }
 #entry-status:empty { display: none; }
 #storage-warning, #filter-warning { color: #962e2b; margin: 1rem 0 0; }
@@ -38,7 +37,7 @@ button:disabled { background: var(--bg); color: var(--muted); border-color: var(
 /* Group each country's receipts by currency. */
 .summary:not(:empty) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: 1rem;
   margin-top: 1.5rem;
 }
@@ -80,6 +79,15 @@ td .secondary + .secondary { margin-left: .5rem; }
 td [data-action="Delete"] { color: #962e2b; border-color: transparent; }
 td [data-action="Delete"]:hover { color: #862525; background: #fbefeb; }
 
+@media (min-width: 1100px) {
+  /* The edit form shares the final column between Save and Cancel. */
+  .entry-form { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .entry-form label, .entry-form .primary { grid-column: span 2; }
+  .entry-form:has(.secondary:not([hidden])) button { grid-column: span 1; padding-inline: .25rem; }
+}
+@media (min-width: 921px) and (max-width: 1099px) {
+  .entry-form .secondary { grid-column: -2 / -1; }
+}
 @media (max-width: 920px) {
   .filters, .entry-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .entry-form:has(.secondary:not([hidden])) label:last-of-type { grid-column: 1 / -1; }
