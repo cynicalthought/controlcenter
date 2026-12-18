@@ -79,6 +79,7 @@ function updateClock() {
   $('#date').textContent = now.toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
   });
+  $('#greeting').classList.toggle('personalized', !!state.name);
   $('#greeting').textContent = 'Good ' + period + (state.name ? ', ' + state.name : '') + '.';
 }
 
@@ -87,7 +88,7 @@ function renderTasks() {
   const done = state.tasks.filter(task => task.done).length;
   $('progress').max = count || 1;
   $('progress').value = done;
-  $('#summary').textContent = count ? done + ' of ' + count + ' tasks complete' : 'No tasks yet';
+  $('#summary').textContent = count ? done + ' of ' + count + (count === 1 ? ' task complete' : ' tasks complete') : 'No tasks yet';
   for (const button of $('#filters').children) {
     button.setAttribute('aria-pressed', button.textContent === filter);
   }
