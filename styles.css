@@ -469,80 +469,26 @@ input:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rg
 
 .heading { justify-content: space-between; gap: .6rem; }
 
-/* Overview records */
-.records { margin-top: var(--gap); }
-.records-head {
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--line);
-}
-.record-grid {
+/* Overview Airbnb totals */
+.airbnb-panel { margin-top: var(--gap); }
+.panel-link { color: var(--green); font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.panel-link:hover { text-decoration: underline; text-underline-offset: .25em; }
+.airbnb-figures {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 1.15rem;
 }
-.record-card {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  padding: 1.15rem 1.15rem 1.05rem;
+.airbnb-figures div {
+  padding: 1rem 1.15rem;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface-subtle);
 }
-.record-card h3 {
-  margin: 0;
-  font-size: 1.02rem;
-  letter-spacing: -.02em;
-}
-.record-card p {
-  margin: .45rem 0 0;
-  color: var(--muted);
-  font-size: .9rem;
-  line-height: 1.5;
-  min-height: 4.1em;
-}
-.record-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .55rem;
-  margin-top: auto;
-  padding-top: 1rem;
-}
-.record-actions a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.4rem;
-  padding: .4rem .7rem;
-  border-radius: 9px;
-  font-size: .84rem;
-  font-weight: 650;
-  text-align: center;
-}
-.record-actions .primary { color: white; background: var(--green); }
-.record-actions .primary:hover { background: var(--green-hover); }
-.record-actions .outlined { border: 1px solid var(--line-strong); color: var(--green); background: var(--surface); }
-.record-actions .outlined:hover { background: var(--soft); }
-.record-card:last-child .record-actions .primary { grid-column: 1 / -1; }
-
-/* Overview income */
-.money-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
-.money-head a { color: var(--green); font-size: .9rem; font-weight: 600; white-space: nowrap; }
-.money-head a:hover { text-decoration: underline; text-underline-offset: .25em; }
-.money-note { margin: 1rem 0 0; color: var(--muted); font-size: .9rem; }
-.record-card.money-card p { min-height: 0; }
-.money-card .figures {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: .4rem .75rem;
-  margin-top: 1rem;
-  font-size: .92rem;
-  font-variant-numeric: tabular-nums;
-}
-.money-card dt { color: var(--muted); }
-.money-card dd { margin: 0; text-align: right; }
-.money-card dt:last-of-type, .money-card dd:last-of-type { padding-top: .5rem; color: var(--green); font-size: 1.1rem; font-weight: 700; }
+.airbnb-figures div:last-child { background: var(--soft); }
+.airbnb-figures dt { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.airbnb-figures dd { margin: .15rem 0 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.airbnb-figures div:last-child dd { color: var(--green); }
 
 /* Dialog & toast */
 dialog { width: min(460px, 94%); color: var(--ink); box-shadow: 0 24px 80px rgba(18, 40, 27, .24); }
@@ -558,8 +504,6 @@ small { color: var(--muted); font-size: .82rem; line-height: 1.45; }
 }
 @media (max-width: 960px) {
   .shell { width: calc(100% - 3rem); }
-  .record-grid { grid-template-columns: minmax(0, 1fr); }
-  .record-card p { min-height: 0; }
 }
 @media (max-width: 800px) {
   .bar { gap: .75rem; }
@@ -610,7 +554,9 @@ small { color: var(--muted); font-size: .82rem; line-height: 1.45; }
   .ai-grid { grid-template-columns: minmax(0, 1fr); }
   .primary, .outlined { padding-inline: .8rem; }
   .field-row { grid-template-columns: minmax(0, 1fr); }
-  .record-actions { grid-template-columns: minmax(0, 1fr); }
+  .airbnb-figures { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .airbnb-figures div { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; }
+  .airbnb-figures dd { margin: 0; font-size: 1.2rem; }
 }
 @media (max-width: 385px) {
   :root { --gutter: .9rem; }

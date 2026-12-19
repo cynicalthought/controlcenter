@@ -22,8 +22,7 @@ JSON.parse(reportData);
 
 const files = [
   "index.html", "styles.css", "app.js", "mark.svg", "lake.webp",
-  "income.html", "income.css", "income.js", "report.css", "report.js",
-  "tax.html", "tax.css", "tax.js", "tax-data.js", "overview-money.js",
+  "airbnb.js", "overview-airbnb.js", "report.css", "report.js",
   "tavros.html", "tavros.css", "title.css"
 ];
 const logoFiles = ["logos/claude.svg", "logos/codex.svg", "logos/antigravity.svg", "logos/cursor.svg"];
@@ -86,6 +85,10 @@ await rm(new URL("saxon/flats/", assets), { recursive: true, force: true });
 // Superseded remodel concepts staged by earlier versions.
 for (const name of ["studio", "hotel"]) await rm(new URL(`tavros/${name}/`, assets), { recursive: true, force: true });
 for (const design of designs) await rm(new URL(`tavros/${design.target}/photos/`, assets), { recursive: true, force: true });
+// The income ledger and tax-year summary were removed from the site.
+for (const name of ["income.html", "income.css", "income.js", "tax.html", "tax.css", "tax.js", "tax-data.js", "overview-money.js"]) {
+  await rm(new URL(name, assets), { force: true });
+}
 await checkStage(assets);
 await mkdir(fileURLToPath(new URL("logos/", assets)), { recursive: true, mode: 0o700 });
 await Promise.all([
@@ -128,7 +131,6 @@ const reportHeader = `<header class="report-header">
     <a class="report-brand" href="/"><img src="/mark.svg" alt="" width="30" height="30">Control Center</a>
     <nav aria-label="Main navigation">
       <a href="/">Overview</a>
-      <a href="/income.html">Income</a>
       <a href="/airbnb-report.html" aria-current="page">Airbnb</a>
       <a href="/title.html">Title</a>
       <a href="/tavros.html">Remodel</a>
@@ -142,5 +144,5 @@ const protectedReport = report.replace(/<style id="report-styles">[\s\S]*?<\/sty
   .replace(/<script id="report-code">[\s\S]*?<\/script>/, '<script src="/report.js" defer></script>')
   .replace(opening, reportStyles + reportHeader + opening);
 await writeFile(new URL("airbnb-report.html", assets), protectedReport, { mode: 0o600 });
-// The Overview and tax-year summary read the same imported amounts as the report.
+// The Overview reads the same imported amounts as the report.
 await writeFile(new URL("airbnb-data.json", assets), reportData, { mode: 0o600 });

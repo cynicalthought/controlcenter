@@ -3,19 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Review AI subscription usage, income and property records in one place.">
+  <meta name="description" content="Review AI subscription usage and UK Airbnb income in one place.">
   <title>Control Center</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
-  <script type="module" src="overview-money.js"></script>
+  <script type="module" src="overview-airbnb.js"></script>
 </head>
 <body>
   <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
     <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
     <symbol id="settings" viewBox="0 0 24 24"><path d="m9.5 4 .6-2h3.8l.6 2 2.5 1.5 2.2-.5 1.9 3.4-1.6 1.7v3.8l1.6 1.7-1.9 3.4-2.2-.5-2.5 1.5-.6 2h-3.8l-.6-2L7 18.5l-2.2.5-1.9-3.4 1.6-1.7v-3.8L2.9 8.4 4.8 5l2.2.5Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
     <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18"/></symbol>
-    <symbol id="doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
     <symbol id="money" viewBox="0 0 24 24"><path d="M4 20V10m5.5 10V4M15 20v-8m5 8V7"/></symbol>
     <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -26,7 +25,7 @@
       <a class="brand" href="index.html"><img src="mark.svg" alt="" width="30" height="30">Control Center</a>
       <nav aria-label="Main navigation">
         <a href="index.html" aria-current="page">Overview</a>
-        <a href="income.html">Income</a>
+        <a href="/airbnb-report.html">Airbnb</a>
         <a href="/title.html">Title</a>
         <a href="/tavros.html">Remodel</a>
         <a href="/saxon.html">Saxon</a>
@@ -57,44 +56,19 @@
       <div id="ai-grid" class="ai-grid"></div>
     </section>
 
-    <section class="records" aria-labelledby="money-heading">
-      <div class="records-head money-head">
-        <h2 id="money-heading"><svg aria-hidden="true"><use href="#money"/></svg>Income this tax year</h2>
-        <a href="tax.html">Tax-year summary</a>
+    <section class="airbnb-panel" aria-labelledby="airbnb-heading">
+      <div class="ai-panel-head">
+        <div>
+          <h2 id="airbnb-heading"><svg aria-hidden="true"><use href="#money"/></svg>UK Airbnb this year</h2>
+          <p id="airbnb-note" class="ai-panel-sub" role="status">Loading figures…</p>
+        </div>
+        <a class="panel-link" href="/airbnb-report.html">Open report</a>
       </div>
-      <p id="money-note" class="money-note" role="status">Loading figures…</p>
-      <div id="money-grid" class="record-grid"></div>
-    </section>
-
-    <section class="records" aria-labelledby="records-heading">
-      <div class="records-head">
-        <h2 id="records-heading"><svg aria-hidden="true"><use href="#doc"/></svg>Records</h2>
-      </div>
-      <div class="record-grid">
-        <article class="record-card">
-          <h3>Income ledger</h3>
-          <p>UK and Greek income, fees and tax withheld, in the currency received.</p>
-          <div class="record-actions">
-            <a class="primary" href="income.html">Open ledger</a>
-            <a class="outlined" href="airbnb-report.html">Airbnb report</a>
-          </div>
-        </article>
-        <article class="record-card">
-          <h3>Title register</h3>
-          <p>Completion letter and official copy of the register, as a digital record.</p>
-          <div class="record-actions">
-            <a class="primary" href="/title.html">Open record</a>
-            <a class="outlined" href="/mavrommatis-compreg.pdf" download="Mavrommatis.compreg.pdf">Download scan</a>
-          </div>
-        </article>
-        <article class="record-card">
-          <h3>Tavros remodel</h3>
-          <p>The apartment as it is now and as planned, with a 3D walkthrough of each.</p>
-          <div class="record-actions">
-            <a class="primary" href="/tavros.html">Open remodel</a>
-          </div>
-        </article>
-      </div>
+      <dl id="airbnb-figures" class="airbnb-figures" hidden>
+        <div><dt>Income</dt><dd id="airbnb-income"></dd></div>
+        <div><dt>Expenses</dt><dd id="airbnb-expense"></dd></div>
+        <div><dt>Profit</dt><dd id="airbnb-profit"></dd></div>
+      </dl>
     </section>
   </main>
 
