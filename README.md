@@ -38,7 +38,7 @@ The Remodel page links to the original studio and hotel-suite walkthroughs and r
 
 ## Saxon Drive
 
-The Saxon page links to the house walkthrough and the property photographs. The prepare script stages `saxon.html`, the walkthrough, its three `flats/` files, and the photographs from the private `saxon-drive` folder beside the Airbnb report. The walkthrough loads each flat's file only when someone opens that flat. Those files stay behind site sign-in and out of Git. The landing page loads a few stills. The walkthrough and the photograph gallery are separate pages, and the gallery loads thumbnails until a photograph is opened.
+The Saxon page links to the house walkthrough and the property photographs. The prepare script stages `saxon.html`, the walkthrough, its four `flats/` files (one per flat, plus the outside), and the photographs from the private `saxon-drive` folder beside the Airbnb report. The walkthrough loads each flat's file only when someone opens that flat. Those files stay behind site sign-in and out of Git. The landing page loads a few stills. The walkthrough and the photograph gallery are separate pages, and the gallery loads thumbnails until a photograph is opened.
 
 ## Title register
 
