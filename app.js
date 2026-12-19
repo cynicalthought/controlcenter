@@ -80,6 +80,7 @@ function saveAiUsageCache() {
 const state = load();
 const aiState = loadAiCache();
 const aiUsageState = loadAiUsageCache();
+let timerSaveFailed = false;
 const dialog = $('dialog');
 const form = $('form');
 
@@ -172,8 +173,16 @@ function formatPercent(value) {
   return Math.round(value) + '%';
 }
 
+// A reading taken before a window's reset no longer applies once that reset passes.
+function currentWindow(window, checkedAt, now) {
+  const reset = typeof window.resets_at === 'number' && window.resets_at <= now && checkedAt < window.resets_at;
+  return reset ? { ...window, used_percent: 0 } : window;
+}
+
 function liveUsageView(snapshot, now) {
-  const windows = Array.isArray(snapshot?.windows) ? snapshot.windows : [];
+  const checkedAt = snapshot?.checked_at || 0;
+  const windows = (Array.isArray(snapshot?.windows) ? snapshot.windows : [])
+    .map(window => currentWindow(window, checkedAt, now));
   const peak = windows.reduce((max, window) => Math.max(max, Number(window.used_percent) || 0), 0);
   const blocking = windows.filter(window => Number(window.used_percent) >= 99.5);
   const watching = windows.filter(window => Number(window.used_percent) >= 80);
@@ -182,7 +191,7 @@ function liveUsageView(snapshot, now) {
     .filter(window => typeof window.resets_at === 'number' && window.resets_at > now)
     .sort((a, b) => a.resets_at - b.resets_at)[0] || null;
   const constrain = future(blocking.length ? blocking : watching.length ? watching : windows);
-  return { status, peak, windows, constrain, checked_at: snapshot?.checked_at || 0 };
+  return { status, peak, windows, constrain, checked_at: checkedAt };
 }
 
 function renderWindowList(card, windows, now) {
@@ -379,7 +388,7 @@ function renderAiPanel() {
   }
 
   const note = $('#ai-sync-note');
-  if (oldestRead && note.dataset.tone !== 'error') {
+  if (oldestRead && !timerSaveFailed) {
     const age = now - oldestRead;
     note.hidden = false;
     note.dataset.tone = age > 10 * 60_000 ? 'error' : 'info';
@@ -409,9 +418,9 @@ async function fetchAiTimers() {
       }
       saveAiUsageCache();
     }
-    if ($('#ai-sync-note').dataset.tone === 'error' && $('#ai-sync-note').textContent.startsWith('Could not')) {
+    if (timerSaveFailed) {
+      timerSaveFailed = false;
       $('#ai-sync-note').hidden = true;
-      delete $('#ai-sync-note').dataset.tone;
     }
     renderAiPanel();
   } catch {
@@ -441,9 +450,11 @@ async function saveAiTimer(payload) {
     const saved = await response.json();
     aiState.set(saved.provider, saved);
     saveAiCache();
+    timerSaveFailed = false;
     $('#ai-sync-note').hidden = true;
     renderAiPanel();
   } catch {
+    timerSaveFailed = true;
     $('#ai-sync-note').dataset.tone = 'error';
     $('#ai-sync-note').textContent = 'Could not sync timer to server — saved locally in this browser.';
     $('#ai-sync-note').hidden = false;
