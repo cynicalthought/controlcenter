@@ -1,6 +1,9 @@
 "use strict";
 
+const endpoint = "/api/income";
+// Entries saved in this browser before the ledger moved to the protected database.
 const storageKey = "controlcenter.income.v1";
+const backupKey = "controlcenter.income.v1.backup";
 const countries = { UK: "United Kingdom", GR: "Greece" };
 const currencies = { UK: "GBP", GR: "EUR" };
 const form = document.querySelector("#entry-form");
@@ -11,8 +14,11 @@ const status = document.querySelector("#entry-status");
 const submitButton = form.querySelector('button[type="submit"]');
 const submitHeading = document.querySelector("#entry-heading");
 
-let entries = readEntries();
+let entries = [];
 let editingId = null;
+let loaded = false;
+let busy = false;
+let revision = 0;
 
 function isEntry(entry) {
   return entry && typeof entry.id === "string" && typeof entry.source === "string" &&
@@ -23,28 +29,96 @@ function isEntry(entry) {
     Number.isSafeInteger(entry.withheld) && entry.withheld >= 0 && entry.withheld + (entry.fees ?? 0) <= entry.gross;
 }
 
-function readEntries() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-    if (Array.isArray(saved) && saved.every(isEntry)) return saved;
-  } catch {
-    // Continue with an empty ledger when browser storage is unavailable.
-  }
-  storageWarning.textContent = "Saved income could not be loaded from this browser.";
-  storageWarning.hidden = false;
-  return [];
+function warn(text) {
+  storageWarning.textContent = text;
+  storageWarning.hidden = !text;
 }
 
-function saveEntries(updated) {
+async function request(method, body) {
+  const response = await fetch(endpoint, body
+    ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+    : { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(response.status === 401 ? "session" : "request");
+  return response.json();
+}
+
+function failure(error, text) {
+  return error.message === "session" ? "Your session expired. Sign in again, then retry." : text;
+}
+
+function setBusy(value) {
+  busy = value;
+  submitButton.disabled = busy || !loaded;
+  for (const button of document.querySelectorAll("#entries button")) button.disabled = busy;
+}
+
+// Each entry leaves the old browser list only once the database has it, so a retry cannot
+// overwrite a later edit or bring back an entry deleted since.
+async function moveBrowserEntries() {
+  let saved;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(updated));
-    storageWarning.hidden = true;
+    const text = localStorage.getItem(storageKey);
+    if (text === null) return "";
+    saved = JSON.parse(text);
+    if (!Array.isArray(saved)) throw new Error();
+    if (saved.length && localStorage.getItem(backupKey) === null) localStorage.setItem(backupKey, text);
   } catch {
-    storageWarning.textContent = "Browser storage is unavailable. Changes last until you close or reload this page.";
-    storageWarning.hidden = false;
+    return "Income saved earlier in this browser could not be read.";
   }
-  entries = updated;
-  render();
+  let remaining = saved;
+  for (const entry of saved) {
+    if (!isEntry(entry)) continue;
+    const { id, date, country, currency, gross, withheld } = entry;
+    try {
+      await request("POST", { id, source: entry.source.trim(), date, country, currency, gross, fees: entry.fees ?? 0, withheld });
+    } catch {
+      continue;
+    }
+    remaining = remaining.filter(item => item !== entry);
+    localStorage.setItem(storageKey, JSON.stringify(remaining));
+  }
+  if (!remaining.length) {
+    localStorage.removeItem(storageKey);
+    return "";
+  }
+  return `${remaining.length} earlier ${remaining.length === 1 ? "entry is" : "entries are"} still only in this browser. Reload to try again.`;
+}
+
+async function loadEntries() {
+  const started = revision;
+  try {
+    const { entries: saved } = await request("GET");
+    if (!Array.isArray(saved) || !saved.every(isEntry)) throw new Error("request");
+    if (started !== revision || busy) return;
+    entries = saved;
+    loaded = true;
+    setBusy(false);
+    render();
+  } catch (error) {
+    if (!loaded) {
+      document.querySelector("#empty").textContent = "Income entries are unavailable.";
+      warn(failure(error, "Your income could not be loaded. Reload to try again."));
+    }
+  }
+}
+
+async function change(method, body, updated, message) {
+  setBusy(true);
+  status.textContent = method === "DELETE" ? "Deleting…" : "Saving…";
+  try {
+    await request(method, body);
+    revision += 1;
+    entries = updated;
+    render();
+    status.textContent = message;
+    return true;
+  } catch (error) {
+    status.textContent = failure(error, method === "DELETE"
+      ? "Could not delete this entry. Try again." : "Could not save this entry. Try again.");
+    return false;
+  } finally {
+    setBusy(false);
+  }
 }
 
 function element(tag, value) {
@@ -175,8 +249,9 @@ form.addEventListener("input", () => {
   form.elements.source.setCustomValidity("");
 });
 
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
   event.preventDefault();
+  if (busy || !loaded) return;
   const data = Object.fromEntries(new FormData(form));
   const source = data.source.trim();
   if (!source) {
@@ -202,15 +277,14 @@ form.addEventListener("submit", event => {
     return;
   }
   const updated = editingId ? entries.map(saved => saved.id === editingId ? entry : saved) : [...entries, entry];
-  saveEntries(updated);
-  status.textContent = editingId ? "Entry updated." : "Entry added.";
+  if (!await change("POST", entry, updated, editingId ? "Entry updated." : "Entry added.")) return;
   resetForm();
   form.elements.source.focus();
 });
 
-document.querySelector("#entries").addEventListener("click", event => {
+document.querySelector("#entries").addEventListener("click", async event => {
   const button = event.target.closest("button[data-id]");
-  if (!button) return;
+  if (!button || busy) return;
   const entry = entries.find(saved => saved.id === button.dataset.id);
   if (!entry) return;
 
@@ -230,9 +304,8 @@ document.querySelector("#entries").addEventListener("click", event => {
     return;
   }
   if (window.confirm(`Delete the income entry for ${entry.source} on ${entry.date}?`)) {
+    if (!await change("DELETE", { id: entry.id }, entries.filter(saved => saved.id !== entry.id), "Entry deleted.")) return;
     if (editingId === entry.id) resetForm();
-    saveEntries(entries.filter(saved => saved.id !== entry.id));
-    status.textContent = "Entry deleted.";
     form.elements.source.focus();
   }
 });
@@ -269,4 +342,20 @@ exportButton.addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
 });
 
-render();
+async function start() {
+  setBusy(false);
+  let notice = "";
+  try {
+    notice = await moveBrowserEntries();
+  } catch {
+    notice = "Income saved earlier in this browser could not be moved. Reload to try again.";
+  }
+  warn(notice);
+  await loadEntries();
+}
+
+// Pick up entries added on another device when returning to this page.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && loaded && !busy && !editingId) loadEntries();
+});
+start();

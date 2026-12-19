@@ -42,7 +42,6 @@
   gap: .75rem;
   margin-bottom: .25rem;
 }
-.concepts section:first-child .details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .details a {
   color: var(--green);
   font-size: .875rem;

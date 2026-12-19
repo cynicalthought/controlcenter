@@ -6,7 +6,7 @@ A personal dashboard built with plain HTML, CSS and JavaScript. [Open Control Ce
 - **Settings** lets you personalize the greeting and choose a 12- or 24-hour clock.
 - **Income** groups UK and Greek records by month received and currency. Enter gross income, fees and tax withheld, then filter by income source or date range. Use the CSV export to keep a copy.
 
-Data stays in local storage for this browser profile and site address. It does not sync across devices. Clearing site data removes your entries. Anyone using the same browser profile can see them.
+Income entries are stored in the protected `income_entries` table and appear on every signed-in device. Entries saved in a browser before that change move to the database the next time the Income page opens there, and the browser keeps a copy under `controlcenter.income.v1.backup`. The greeting name and clock format stay in the browser.
 
 ## Protected deployment
 

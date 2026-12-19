@@ -4,6 +4,7 @@ const MAX_BODY = 4096;
 const MONTHS_PATH = "/api/airbnb-months";
 const TIMERS_PATH = "/api/ai-timers";
 const USAGE_PATH = "/api/ai-usage";
+const INCOME_PATH = "/api/income";
 const AI_PROVIDERS = new Set(["claude", "codex", "antigravity", "cursor"]);
 const AI_STATUSES = new Set(["ready", "limited", "watch"]);
 const AI_WINDOW_KINDS = new Set(["session", "weekly", "monthly", "other"]);
@@ -336,13 +337,80 @@ async function aiUsage(request, db, origin) {
   return Response.json({ usage });
 }
 
+function validEntryId(id) {
+  return typeof id === "string" && /^[\w-]{1,64}$/.test(id);
+}
+
+function validDate(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(date + "T00:00:00Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
+function validIncomeEntry(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 8) return false;
+  const { id, source, date, country, currency, gross, fees, withheld } = value;
+  return validEntryId(id) && validDate(date) &&
+    typeof source === "string" && source.length >= 1 && source.length <= 100 && source === source.trim() &&
+    (country === "UK" || country === "GR") && (currency === "GBP" || currency === "EUR") &&
+    Number.isSafeInteger(gross) && gross >= 1 && gross <= 99_999_999_999 &&
+    Number.isSafeInteger(fees) && fees >= 0 && Number.isSafeInteger(withheld) && withheld >= 0 &&
+    fees + withheld <= gross;
+}
+
+async function income(request, db, origin) {
+  if (request.method === "GET") {
+    const result = await db.prepare(
+      "SELECT id, source, date, country, currency, gross, fees, withheld FROM income_entries ORDER BY date DESC, id"
+    ).all();
+    if (result?.success !== true || !Array.isArray(result.results)) return unavailable(true);
+    return Response.json({ entries: result.results });
+  }
+  if (request.method !== "POST" && request.method !== "DELETE") {
+    return apiError(405, "Method not allowed.", { Allow: "GET, POST, DELETE" });
+  }
+  if (request.headers.get("Origin") !== origin) return apiError(403, "Forbidden.");
+  if (mediaType(request) !== "application/json") return apiError(415, "Expected JSON.");
+  const body = await readBoundedBody(request);
+  if (!body) return apiError(413, "Request too large.");
+  let value;
+  try {
+    value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body));
+  } catch {
+    return apiError(400, "Invalid JSON.");
+  }
+
+  if (request.method === "DELETE") {
+    if (!validEntryId(value?.id) || Object.keys(value).length !== 1) return apiError(400, "Invalid entry.");
+    const result = await db.prepare("DELETE FROM income_entries WHERE id = ?").bind(value.id).run();
+    return result?.success === true ? Response.json({ id: value.id }) : unavailable(true);
+  }
+  if (!validIncomeEntry(value)) return apiError(400, "Invalid entry.");
+  const { id, source, date, country, currency, gross, fees, withheld } = value;
+  const result = await db.prepare(`INSERT INTO income_entries
+      (id, source, date, country, currency, gross, fees, withheld, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET
+        source = excluded.source,
+        date = excluded.date,
+        country = excluded.country,
+        currency = excluded.currency,
+        gross = excluded.gross,
+        fees = excluded.fees,
+        withheld = excluded.withheld,
+        updated_at = excluded.updated_at`)
+    .bind(id, source, date, country, currency, gross, fees, withheld, Date.now())
+    .run();
+  if (result?.success !== true) return unavailable(true);
+  return Response.json({ id, source, date, country, currency, gross, fees, withheld });
+}
+
 function unavailable(api = false) {
   if (api) return apiError(503, "Service unavailable.");
   return new Response("Service unavailable.", { status: 503 });
 }
 
 function isApiPath(pathname) {
-  return pathname === MONTHS_PATH || pathname === TIMERS_PATH || pathname === USAGE_PATH;
+  return pathname === MONTHS_PATH || pathname === TIMERS_PATH || pathname === USAGE_PATH || pathname === INCOME_PATH;
 }
 
 async function route(request, env, { pathname, origin, protocol }) {
@@ -369,6 +437,7 @@ async function route(request, env, { pathname, origin, protocol }) {
   if (pathname === MONTHS_PATH) return airbnbMonths(request, env.AIRBNB_DB, origin);
   if (pathname === TIMERS_PATH) return aiTimers(request, env.AIRBNB_DB, origin);
   if (pathname === USAGE_PATH) return aiUsage(request, env.AIRBNB_DB, origin);
+  if (pathname === INCOME_PATH) return income(request, env.AIRBNB_DB, origin);
   return env.ASSETS.fetch(request);
 }
 

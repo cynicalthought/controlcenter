@@ -124,7 +124,7 @@ const reportHeader = `<header class="report-header">
     <nav aria-label="Main navigation">
       <a href="/">Overview</a>
       <a href="/income.html">Income</a>
-      <a href="/airbnb-report.html" aria-current="page">Airbnb report</a>
+      <a href="/airbnb-report.html" aria-current="page">Airbnb</a>
       <a href="/title.html">Title</a>
       <a href="/tavros.html">Remodel</a>
       <a href="/saxon.html">Saxon</a>
