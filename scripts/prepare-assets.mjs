@@ -46,6 +46,11 @@ for (const design of designs) {
   allowedPaths.add(dir);
   allowedPaths.add(`${dir}/apartment.html`);
   for (const name of design.renders) allowedPaths.add(`${dir}/${name}.png`);
+  // Pictures shown inside the walkthrough.
+  design.photos = (await readdir(resolve(designRoot, design.source, "photos"))).filter(name => name.endsWith(".jpg")).sort();
+  if (!design.photos.length) throw new Error(`The ${design.target} walkthrough needs its pictures.`);
+  allowedPaths.add(`${dir}/photos`);
+  for (const name of design.photos) allowedPaths.add(`${dir}/photos/${name}`);
 }
 allowedPaths.add("saxon/photos.html");
 allowedPaths.add("saxon/catalog.json");
@@ -57,7 +62,7 @@ for (const name of saxonPhotos) {
   allowedPaths.add(`saxon/thumbs/${name}`);
   allowedPaths.add(`saxon/views/${name}`);
 }
-const saxonDirectories = new Set(["tavros", "saxon", "saxon/renders", "saxon/thumbs", "saxon/views", ...designs.map(design => `tavros/${design.target}`)]);
+const saxonDirectories = new Set(["tavros", "saxon", "saxon/renders", "saxon/thumbs", "saxon/views", ...designs.flatMap(design => [`tavros/${design.target}`, `tavros/${design.target}/photos`])]);
 async function checkStage(directory, prefix = "") {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const name = `${prefix}${entry.name}`;
@@ -74,6 +79,7 @@ await rm(new URL("saxon/apartment.html", assets), { force: true });
 await rm(new URL("saxon/flats/", assets), { recursive: true, force: true });
 // Superseded remodel concepts staged by earlier versions.
 for (const name of ["studio", "hotel"]) await rm(new URL(`tavros/${name}/`, assets), { recursive: true, force: true });
+for (const design of designs) await rm(new URL(`tavros/${design.target}/photos/`, assets), { recursive: true, force: true });
 await checkStage(assets);
 await Promise.all([
   ...files.map(file => copyFile(new URL(file, site), new URL(file, assets))),
@@ -98,19 +104,16 @@ await Promise.all([
 for (const design of designs) {
   const dir = new URL(`tavros/${design.target}/`, assets);
   const viewer = await readFile(resolve(designRoot, design.source, "apartment.html"), "utf8");
-  if (!viewer.includes("<header>") || !viewer.includes("</style></head>")) {
-    throw new Error(`Unexpected viewer markup for ${design.target}.`);
+  if (!viewer.includes('<a class="back" href="/tavros.html">')) {
+    throw new Error(`The ${design.target} walkthrough has no link back to the remodel page.`);
   }
-  const linkStyle = ".back-link{border:1px solid #72807c;border-radius:8px;padding:7px 12px;background:#232c29;color:#fff;text-decoration:none}.back-link:focus-visible{outline:2px solid #e8b84a;outline-offset:3px}";
-  const html = viewer.replace(/<title>[^<]*<\/title>/, `<title>${design.title} · Control Center</title>`)
-    .replace("</style></head>", linkStyle + "</style></head>")
-    .replace("<header>", '<header><a class="back-link" href="/tavros.html">Back to remodel</a>');
-  await mkdir(dir, { recursive: true, mode: 0o700 });
+  const html = viewer.replace(/<title>[^<]*<\/title>/, `<title>${design.title} · Control Center</title>`);
+  await mkdir(new URL("photos/", dir), { recursive: true, mode: 0o700 });
   await writeFile(new URL("apartment.html", dir), html, { mode: 0o600 });
-  await Promise.all(design.renders.map(name => copyFile(
-    resolve(designRoot, design.source, "renders", `${name}.png`),
-    new URL(`${name}.png`, dir)
-  )));
+  await Promise.all([
+    ...design.renders.map(name => copyFile(resolve(designRoot, design.source, "renders", `${name}.png`), new URL(`${name}.png`, dir))),
+    ...design.photos.map(name => copyFile(resolve(designRoot, design.source, "photos", name), new URL(`photos/${name}`, dir)))
+  ]);
 }
 const reportHeader = `<header class="report-header">
   <div class="report-header-inner">
