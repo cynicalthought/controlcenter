@@ -23,8 +23,9 @@ const files = [
 ];
 const designRoot = resolve(process.argv[3] ?? resolve(homedir(), "Documents", "apartment-3d"));
 const designs = [
-  { source: "boutique", target: "studio", title: "Tavros Studio Room", renders: ["overview", "desk_wardrobe", "fitted_wall"] },
-  { source: "hotel", target: "hotel", title: "Tavros Whole-Apartment Hotel Suite", renders: ["overview", "galley", "bath", "fitted_wall"] }
+  { source: "current", target: "current", title: "Tavros As It Is Now", renders: ["overview", "arrival", "east_wall", "west_wall"] },
+  // Point this at the newest design folder when the remodel changes; the page only shows the latest one.
+  { source: "fitted", target: "remodel", title: "Tavros Planned Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"] }
 ];
 const documentName = "mavrommatis-compreg.pdf";
 const documentSource = resolve(dirname(resolve(reportPath)), "Mavrommatis.compreg.pdf");
@@ -71,6 +72,8 @@ await mkdir(fileURLToPath(assets), { recursive: true, mode: 0o700 });
 // The walkthrough now lives in its own repository: clear copies staged by earlier versions.
 await rm(new URL("saxon/apartment.html", assets), { force: true });
 await rm(new URL("saxon/flats/", assets), { recursive: true, force: true });
+// Superseded remodel concepts staged by earlier versions.
+for (const name of ["studio", "hotel"]) await rm(new URL(`tavros/${name}/`, assets), { recursive: true, force: true });
 await checkStage(assets);
 await Promise.all([
   ...files.map(file => copyFile(new URL(file, site), new URL(file, assets))),
