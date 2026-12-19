@@ -21,6 +21,7 @@ const files = [
   "income.html", "income.css", "income.js", "report.css", "report.js",
   "tavros.html", "tavros.css", "title.css"
 ];
+const logoFiles = ["logos/claude.svg", "logos/codex.svg", "logos/antigravity.svg", "logos/cursor.svg"];
 const designRoot = resolve(process.argv[3] ?? resolve(homedir(), "Documents", "apartment-3d"));
 const designs = [
   { source: "boutique", target: "studio", title: "Tavros Studio Room", renders: ["overview", "desk_wardrobe", "fitted_wall"] },
@@ -30,7 +31,7 @@ const documentName = "mavrommatis-compreg.pdf";
 const documentSource = resolve(dirname(resolve(reportPath)), "Mavrommatis.compreg.pdf");
 const titleName = "title.html";
 const titleSource = resolve(dirname(resolve(reportPath)), "title-register.html");
-const allowedPaths = new Set([...files, "airbnb-report.html", "tavros", documentName, titleName]);
+const allowedPaths = new Set([...files, ...logoFiles, "airbnb-report.html", "tavros", "logos", documentName, titleName]);
 for (const design of designs) {
   const dir = `tavros/${design.target}`;
   allowedPaths.add(dir);
@@ -40,7 +41,7 @@ for (const design of designs) {
 async function checkStage(directory, prefix = "") {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const name = `${prefix}${entry.name}`;
-    const expectedDirectory = name === "tavros" || designs.some(design => name === `tavros/${design.target}`);
+    const expectedDirectory = name === "tavros" || name === "logos" || designs.some(design => name === `tavros/${design.target}`);
     if (!allowedPaths.has(name) || (expectedDirectory ? !entry.isDirectory() : !entry.isFile())) {
       throw new Error(`Unexpected deployment file: ${name}`);
     }
@@ -49,8 +50,10 @@ async function checkStage(directory, prefix = "") {
 }
 await mkdir(fileURLToPath(assets), { recursive: true, mode: 0o700 });
 await checkStage(assets);
+await mkdir(fileURLToPath(new URL("logos/", assets)), { recursive: true, mode: 0o700 });
 await Promise.all([
   ...files.map(file => copyFile(new URL(file, site), new URL(file, assets))),
+  ...logoFiles.map(file => copyFile(new URL(file, site), new URL(file, assets))),
   copyFile(documentSource, new URL(documentName, assets)),
   copyFile(titleSource, new URL(titleName, assets))
 ]);
@@ -73,15 +76,15 @@ for (const design of designs) {
 }
 const reportHeader = `<header class="report-header">
   <div class="report-header-inner">
-    <a class="report-brand" href="/"><img src="/mark.svg" alt="" width="31" height="31">Control Center</a>
+    <a class="report-brand" href="/"><img src="/mark.svg" alt="" width="30" height="30">Control Center</a>
     <nav aria-label="Main navigation">
       <a href="/">Overview</a>
       <a href="/income.html">Income</a>
       <a href="/airbnb-report.html" aria-current="page">Airbnb report</a>
       <a href="/title.html">Title</a>
       <a href="/tavros.html">Remodel</a>
-      <a href="/logout">Sign out</a>
     </nav>
+    <a class="report-signout" href="/logout">Sign out</a>
   </div>
 </header>`;
 const reportStyles = '<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/report.css">';

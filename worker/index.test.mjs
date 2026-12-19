@@ -355,6 +355,7 @@ test("AI timers persist and update across all four subscriptions", async t => {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
   db.exec(readFileSync(new URL("./migrations/0002_ai_timers.sql", import.meta.url), "utf8"));
+  db.exec(readFileSync(new URL("./migrations/0003_ai_usage.sql", import.meta.url), "utf8"));
   const AIRBNB_DB = {
     prepare(sql) {
       const statement = db.prepare(sql);
@@ -376,7 +377,7 @@ test("AI timers persist and update across all four subscriptions", async t => {
 
   const initial = await send(timersPath, withCookie(cookie));
   assert.equal(initial.status, 200);
-  assert.deepEqual(await initial.json(), { timers: [] });
+  assert.deepEqual(await initial.json(), { timers: [], usage: [] });
 
   const saved = await send(timersPath, jsonPost(cookie, sampleTimer));
   assert.equal(saved.status, 200);
@@ -389,7 +390,7 @@ test("AI timers persist and update across all four subscriptions", async t => {
 
   const after = await send(timersPath, withCookie(cookie));
   assert.equal(after.status, 200);
-  assert.deepEqual(await after.json(), { timers: [{ ...cleared, note: "", updated_at: now }] });
+  assert.deepEqual(await after.json(), { timers: [{ ...cleared, note: "", updated_at: now }], usage: [] });
   assert.deepEqual(assets, []);
 });
 
@@ -416,3 +417,104 @@ test("AI timer validation rejects unknown providers, invalid bounds and extra ke
   options.headers["Content-Type"] = "text/plain";
   assert.equal((await submit(options.body)).status, 415);
 });
+
+const usagePath = "/api/ai-usage";
+const sampleUsage = {
+  providers: [{
+    provider: "claude",
+    checked_at: Date.UTC(2026, 11, 18, 18, 37, 2),
+    windows: [
+      { id: "five_hour", kind: "session", label: "Session", used_percent: 0, resets_at: null, window_minutes: 300 },
+      { id: "seven_day", kind: "weekly", label: "Weekly", used_percent: 100, resets_at: Date.UTC(2026, 11, 22, 9, 0, 0), window_minutes: 10080 },
+    ],
+  }],
+};
+
+function usageDb(t) {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("./migrations/0002_ai_timers.sql", import.meta.url), "utf8"));
+  db.exec(readFileSync(new URL("./migrations/0003_ai_usage.sql", import.meta.url), "utf8"));
+  return {
+    prepare(sql) {
+      const statement = db.prepare(sql);
+      return {
+        all: async () => ({ success: true, results: statement.all() }),
+        bind: (...args) => ({
+          async run() {
+            statement.run(...args);
+            return { success: true };
+          },
+        }),
+      };
+    },
+  };
+}
+
+test("AI usage snapshots require authentication, same-origin POST, and valid methods", async () => {
+  const { send, login, assets } = fixture();
+  const cookie = session(await login());
+  for (const options of [{}, withCookie(cookie + "x"), { method: "POST" }, jsonPost(cookie + "x", sampleUsage)]) {
+    const response = await send(usagePath, options);
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: "Authentication required." });
+  }
+  for (const value of [undefined, "null", "https://other.test"]) {
+    const options = jsonPost(cookie, sampleUsage);
+    if (value) options.headers.Origin = value;
+    else delete options.headers.Origin;
+    assert.equal((await send(usagePath, options)).status, 403);
+  }
+  const denied = await send(usagePath, { ...withCookie(cookie), method: "DELETE" });
+  assert.equal(denied.status, 405);
+  assert.equal(denied.headers.get("Allow"), "GET, POST");
+  assert.deepEqual(assets, []);
+});
+
+test("AI usage snapshots persist the live windows for each subscription", async t => {
+  const now = Date.UTC(2026, 11, 18, 18, 40, 0);
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const { send, login, assets } = fixture({ AIRBNB_DB: usageDb(t) });
+  const cookie = session(await login());
+
+  const initial = await send(usagePath, withCookie(cookie));
+  assert.equal(initial.status, 200);
+  assert.deepEqual(await initial.json(), { usage: [] });
+
+  const saved = await send(usagePath, jsonPost(cookie, sampleUsage));
+  assert.equal(saved.status, 200);
+  const payload = await saved.json();
+  assert.equal(payload.usage.length, 1);
+  assert.deepEqual(payload.usage[0], { ...sampleUsage.providers[0], updated_at: now });
+
+  const timers = await send(timersPath, withCookie(cookie));
+  assert.equal(timers.status, 200);
+  assert.deepEqual(await timers.json(), { timers: [], usage: payload.usage });
+  assert.deepEqual(assets, []);
+});
+
+test("AI usage validation rejects unknown providers, bad windows and extra keys", async () => {
+  const { send, login } = fixture();
+  const options = jsonPost(session(await login()), sampleUsage);
+  const submit = body => send(usagePath, { ...options, body, duplex: "half" });
+  const window = sampleUsage.providers[0].windows[1];
+  for (const body of [
+    { providers: [{ ...sampleUsage.providers[0], provider: "unknown" }] },
+    { providers: [{ ...sampleUsage.providers[0], windows: [] }] },
+    { providers: [{ ...sampleUsage.providers[0], extra: true }] },
+    { providers: [{ ...sampleUsage.providers[0], windows: [{ ...window, used_percent: -1 }] }] },
+    { providers: [{ ...sampleUsage.providers[0], windows: [{ ...window, used_percent: 201 }] }] },
+    { providers: [{ ...sampleUsage.providers[0], windows: [{ ...window, kind: "hourly" }] }] },
+    { providers: [{ ...sampleUsage.providers[0], windows: [{ ...window, label: "" }] }] },
+    { providers: [{ ...sampleUsage.providers[0], windows: [{ ...window, resets_at: "soon" }] }] },
+    { providers: [{ ...sampleUsage.providers[0], windows: [{ ...window, extra: true }] }] },
+    { providers: [sampleUsage.providers[0], sampleUsage.providers[0]] },
+    { extra: true, providers: sampleUsage.providers },
+  ]) {
+    assert.equal((await submit(JSON.stringify(body))).status, 400);
+  }
+  assert.equal((await submit("{")).status, 400);
+  options.headers["Content-Type"] = "text/plain";
+  assert.equal((await submit(options.body)).status, 415);
+});
+

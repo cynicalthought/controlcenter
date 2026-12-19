@@ -11,20 +11,22 @@
   <script src="income.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="shell bar topbar-inner">
-      <a class="brand" href="index.html"><img src="mark.svg" alt="" width="31" height="31">Control Center</a>
+  <header>
+    <div class="shell bar">
+      <a class="brand" href="index.html"><img src="mark.svg" alt="" width="30" height="30">Control Center</a>
       <nav aria-label="Main navigation">
         <a href="index.html">Overview</a>
         <a href="income.html" aria-current="page">Income</a>
         <a href="/title.html">Title</a>
         <a href="/tavros.html">Remodel</a>
-        <a href="/logout">Sign out</a>
       </nav>
+      <div class="utilities">
+        <a class="signout" href="/logout">Sign out</a>
+      </div>
     </div>
   </header>
   <main class="shell">
-    <div class="ledger-heading">
+    <div class="page-head">
       <div>
         <h1>Income ledger</h1>
         <p class="intro">Track UK and Greek income, fees and tax withheld in the currency received.</p>

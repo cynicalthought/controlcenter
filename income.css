@@ -1,11 +1,9 @@
-.ledger-heading, .section-head, .filter-actions, .report-link {
+.section-head, .filter-actions, .report-link {
   display: flex;
   align-items: center;
   gap: .75rem 1rem;
 }
-.ledger-heading, .section-head { justify-content: space-between; flex-wrap: wrap; }
-.ledger-heading { padding-block: .5rem; }
-.intro { margin: .625rem 0 0; color: var(--muted); }
+.section-head { justify-content: space-between; flex-wrap: wrap; }
 .report-link {
   min-height: var(--control);
   gap: .6rem;
@@ -79,24 +77,28 @@ td .secondary + .secondary { margin-left: .5rem; }
 td [data-action="Delete"] { color: #962e2b; border-color: transparent; }
 td [data-action="Delete"]:hover { color: #862525; background: #fbefeb; }
 
-@media (min-width: 1100px) {
-  /* The edit form shares the final column between Save and Cancel. */
-  .entry-form { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-  .entry-form label, .entry-form .primary { grid-column: span 2; }
-  .entry-form:has(.secondary:not([hidden])) button { grid-column: span 1; padding-inline: .25rem; }
-}
-@media (min-width: 921px) and (max-width: 1099px) {
-  .entry-form .secondary { grid-column: -2 / -1; }
+.entry-form .primary,
+.entry-form .secondary { align-self: end; }
+.entry-form:has(.secondary:not([hidden])) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 @media (max-width: 920px) {
   .filters, .entry-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .entry-form:has(.secondary:not([hidden])) label:last-of-type { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
-  .ledger-heading { gap: .25rem; padding: .5rem 0 0; }
   .intro { font-size: .94rem; }
   .section-head { gap: .5rem; }
-  .filter-actions { flex: 1 0 auto; justify-content: flex-end; }
+  .filter-actions { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .filter-actions button { width: 100%; }
+  .filter-actions .clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+  }
   .filters, .entry-form { margin-top: 1rem; }
   /* Keep the table headings available to screen readers while stacking each record. */
   table, tbody { display: block; }
@@ -129,7 +131,7 @@ td [data-action="Delete"]:hover { color: #862525; background: #fbefeb; }
 }
 @media (max-width: 500px) {
   .filters, .entry-form { grid-template-columns: minmax(0, 1fr); gap: .875rem; }
-  .filter-actions { width: 100%; justify-content: space-between; gap: .375rem; flex-wrap: wrap; }
+  .filter-actions { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; gap: .5rem; }
   .filter-actions button { font-size: .875rem; }
   .summary-card { padding: 1rem; }
   .entry-form button { margin-top: .25rem; }

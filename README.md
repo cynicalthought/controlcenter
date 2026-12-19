@@ -2,7 +2,7 @@
 
 A personal dashboard built with plain HTML, CSS and JavaScript. [Open Control Center](https://controlcenter.mavrommatis.workers.dev/). The GitHub Pages address redirects to the protected site.
 
-- **Overview** starts with editable example tasks and shortcuts. Check tasks off, filter or sort them, and use the three-dot button to edit or delete. Hover or focus a shortcut to reveal its edit button. On touchscreens the pencil is always visible.
+- **Overview** shows AI subscription usage and links to the income, title and remodel records.
 - **Settings** lets you personalize the greeting and choose a 12- or 24-hour clock.
 - **Income** groups UK and Greek records by month received and currency. Enter gross income, fees and tax withheld, then filter by income source or date range. Use the CSV export to keep a copy.
 
@@ -42,4 +42,13 @@ The Title page is a digital reading of the scanned HM Land Registry completion l
 
 ## AI subscription reset timers
 
-The Overview dashboard includes a 4-subscription monitor (**Claude**, **Codex**, **Antigravity**, and **Cursor**) with live countdown timers, quick cooldown presets, relative duration parsing (such as `4h 45m`), and exact reset date/time entry. Timer states persist in the protected D1 database (`ai_timers`) behind site sign-in via `/api/ai-timers`.
+The Overview dashboard reads live usage for **Claude**, **Codex**, **Antigravity**, and **Cursor**. Each card uses that product’s official logo. A local script refreshes Claude, Codex, and Antigravity from the signed-in tools on this Mac, and reads Cursor from the T3 cache when no local Cursor usage command is installed. It then stores only percentages and reset times in the protected D1 table `ai_usage`. Provider logins stay on the Mac. The hosted Worker cannot read the Mac filesystem, so the dashboard shows the last synced snapshot. If a local refresh fails, that subscription keeps its previous snapshot.
+
+Keep the site password in a private file outside the repository, then sync:
+
+```sh
+node scripts/sync-ai-usage.mjs
+```
+
+The private file is `~/Control Center Private/ai-usage-sync.env` and contains `SITE_URL` and `SITE_PASSWORD`. A LaunchAgent reruns the same script about once a minute. Manual timer controls remain only as a fallback when no live snapshot is stored. Apply the `0003_ai_usage` migration before deploying this change.
+

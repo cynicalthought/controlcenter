@@ -3,60 +3,24 @@
 const $ = selector => document.querySelector(selector);
 const storageKey = 'control-center.overview.v1';
 const aiCacheKey = 'control-center.ai-timers.v1';
-const defaults = {
-  name: '', format: '12', sort: 'recent',
-  tasks: [
-    { title: 'Review project proposal', category: 'Work' },
-    { title: 'Organize tax documents', category: 'Finance' },
-    { title: 'Book dentist appointment', category: 'Personal' },
-    { title: 'Plan meals for the week', category: 'Home' },
-    { title: 'Send meeting notes', category: 'Work', done: true },
-    { title: 'Morning walk', category: 'Health', done: true }
-  ],
-  links: [
-    { label: 'Gmail', url: 'https://mail.google.com/' },
-    { label: 'Calendar', url: 'https://calendar.google.com/' },
-    { label: 'Google Drive', url: 'https://drive.google.com/' },
-    { label: 'Notion', url: 'https://www.notion.so/' },
-    { label: 'YouTube', url: 'https://www.youtube.com/' },
-    { label: 'Spotify', url: 'https://open.spotify.com/' }
-  ]
-};
+const aiUsageCacheKey = 'control-center.ai-usage.v1';
+const defaults = { name: '', format: '12' };
 
 const aiCatalog = [
-  { id: 'claude', mark: 'CL', name: 'Claude', plan: 'Claude Code · 5h rolling', defaultWindow: 5, quickHours: 5, usageUrl: 'https://claude.ai/settings/usage' },
-  { id: 'codex', mark: 'CX', name: 'Codex', plan: 'ChatGPT / OpenAI · 5h rolling', defaultWindow: 5, quickHours: 5, usageUrl: 'https://chatgpt.com/settings/usage' },
-  { id: 'antigravity', mark: 'AG', name: 'Antigravity', plan: 'Gemini & 3rd-party quota', defaultWindow: 5, quickHours: 5, usageUrl: 'https://antigravity.google/' },
-  { id: 'cursor', mark: 'CU', name: 'Cursor', plan: 'Grok Build / IDE usage', defaultWindow: 720, quickHours: 24, usageUrl: 'https://cursor.com/dashboard?tab=usage' }
+  { id: 'claude', logo: 'logos/claude.svg', name: 'Claude', plan: 'Session and weekly usage', defaultWindow: 5, quickHours: 5, usageUrl: 'https://claude.ai/settings/usage' },
+  { id: 'codex', logo: 'logos/codex.svg', logoKind: 'lockup', name: 'Codex', plan: 'Session and weekly usage', defaultWindow: 5, quickHours: 5, usageUrl: 'https://chatgpt.com/settings/usage' },
+  { id: 'antigravity', logo: 'logos/antigravity.svg', name: 'Antigravity', plan: 'Gemini and Claude/GPT', defaultWindow: 5, quickHours: 5, usageUrl: 'https://antigravity.google/' },
+  { id: 'cursor', logo: 'logos/cursor.svg', name: 'Cursor', plan: 'Model and overall usage', defaultWindow: 720, quickHours: 24, usageUrl: 'https://cursor.com/dashboard?tab=usage' }
 ];
-
-// Use local artwork for known services. Custom shortcuts never request remote icons.
-const logos = new Map([
-  ['mail.google.com', '<path fill="#4285f4" d="M0 9h7v21H2a2 2 0 0 1-2-2Z"/><path fill="#34a853" d="M29 9h7v19a2 2 0 0 1-2 2h-5Z"/><path fill="#ea4335" d="M7 6l11 8L29 6v9L18 23 7 15Z"/><path fill="#c5221f" d="M0 10V7q1-6 7-1v9Z"/><path fill="#fbbc04" d="M36 10V7q-1-6-7-1v9Z"/>'],
-  ['calendar.google.com', '<rect x="2" y="2" width="32" height="32" rx="4" fill="#4185f4"/><path fill="#fbbc04" d="M27 9h7v18h-7z"/><path fill="#34a853" d="M9 27h18v7H9z"/><path fill="#ea4335" d="M27 27h7l-7 7z"/><path fill="#fff" d="M9 9h18v18H9zM27 34l7-7v7Z"/><text x="18" y="23" text-anchor="middle" fill="#3679ee" font-family="Arial" font-weight="bold" font-size="13">31</text>'],
-  ['drive.google.com', '<path fill="#0f9d58" d="M0 25 12 4h12L6 35Z"/><path fill="#4285f4" d="M0 25h36l-6 10H6Z"/><path fill="#fbbc04" d="M12 4h12l12 21H24Z"/><path fill="#188038" d="M0 25h12L6 35Z"/><path fill="#ea4335" d="M12 4h12l-6 10Z"/><path fill="#1967d2" d="M24 25h12l-6 10Z"/>'],
-  ['www.notion.so', '<path fill="white" stroke="#181818" stroke-width="2" d="M2 4 25 2l8 6v24L10 34l-8-7Z"/><path fill="#181818" d="M2 4l8 6 23-2v2l-22 2v22l-9-7Z"/><text x="12" y="29" font-family="Georgia,serif" font-size="22" font-weight="bold">N</text>'],
-  ['www.youtube.com', '<rect y="6" width="36" height="25" rx="7" fill="#f21d23"/><path fill="#fff" d="M14 13v11l10-5.5Z"/>'],
-  ['open.spotify.com', '<circle cx="18" cy="18" r="17" fill="#1ed760"/><path fill="none" stroke="#17231c" stroke-width="3" d="M7 13q12-4 22 2M8 18q10-3 19 2M10 23q8-2 15 2"/>']
-]);
-
-function website(value) {
-  try {
-    const url = new URL(value);
-    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) return url;
-  } catch {
-    return null;
-  }
-}
 
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(storageKey));
-    if (!data) return defaults;
-    if (data.tasks.every(task => typeof task.title === 'string' && typeof task.category === 'string')
-      && data.links.every(link => typeof link.label === 'string' && website(link.url))) {
-      return { ...defaults, ...data };
-    }
+    if (!data || typeof data !== 'object') return defaults;
+    return {
+      name: typeof data.name === 'string' ? data.name : '',
+      format: data.format === '24' ? '24' : '12'
+    };
   } catch {
     $('#warning').hidden = false;
   }
@@ -92,10 +56,30 @@ function saveAiCache() {
   } catch {}
 }
 
+function loadAiUsageCache() {
+  const map = new Map();
+  try {
+    const cached = JSON.parse(localStorage.getItem(aiUsageCacheKey));
+    if (Array.isArray(cached)) {
+      for (const row of cached) {
+        if (row && aiCatalog.some(item => item.id === row.provider) && Array.isArray(row.windows)) {
+          map.set(row.provider, row);
+        }
+      }
+    }
+  } catch {}
+  return map;
+}
+
+function saveAiUsageCache() {
+  try {
+    localStorage.setItem(aiUsageCacheKey, JSON.stringify(Array.from(aiUsageState.values())));
+  } catch {}
+}
+
 const state = load();
 const aiState = loadAiCache();
-let filter = 'All';
-let undoTimer;
+const aiUsageState = loadAiUsageCache();
 const dialog = $('dialog');
 const form = $('form');
 
@@ -118,7 +102,7 @@ function formatResetStamp(ms) {
   const now = new Date();
   const sameDay = target.toDateString() === now.toDateString();
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toDateString() === target.toDateString();
-  const time = formatClock(target);
+  const time = formatClock(target).replace(' ', '\u00a0');
   if (sameDay) return 'Today at ' + time;
   if (tomorrow) return 'Tomorrow at ' + time;
   return target.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' at ' + time;
@@ -176,13 +160,61 @@ function effectiveTimer(row, now) {
   return { status: 'ready', remaining: 0, progress: 100, elapsedReset };
 }
 
+function displayWindowLabel(label) {
+  return String(label || '')
+    .replace(/^Gemini Models · /, 'Gemini · ')
+    .replace(/^Claude and GPT models · /, 'Claude/GPT · ');
+}
+
+function formatPercent(value) {
+  if (value >= 99.5 && value < 100) return value.toFixed(1) + '%';
+  if (value < 10) return (Math.round(value * 10) / 10).toFixed(1).replace(/\.0$/, '') + '%';
+  return Math.round(value) + '%';
+}
+
+function liveUsageView(snapshot, now) {
+  const windows = Array.isArray(snapshot?.windows) ? snapshot.windows : [];
+  const peak = windows.reduce((max, window) => Math.max(max, Number(window.used_percent) || 0), 0);
+  const blocking = windows.filter(window => Number(window.used_percent) >= 99.5);
+  const watching = windows.filter(window => Number(window.used_percent) >= 80);
+  const status = blocking.length ? 'limited' : watching.length ? 'watch' : windows.length ? 'ready' : 'waiting';
+  const future = list => list
+    .filter(window => typeof window.resets_at === 'number' && window.resets_at > now)
+    .sort((a, b) => a.resets_at - b.resets_at)[0] || null;
+  const constrain = future(blocking.length ? blocking : watching.length ? watching : windows);
+  return { status, peak, windows, constrain, checked_at: snapshot?.checked_at || 0 };
+}
+
+function renderWindowList(card, windows, now) {
+  const list = card.querySelector('.ai-windows');
+  list.replaceChildren();
+  for (const window of windows) {
+    const item = document.createElement('li');
+    const used = Number(window.used_percent) || 0;
+    item.dataset.level = used >= 99.5 ? 'limited' : used >= 80 ? 'watch' : 'ready';
+    const name = document.createElement('span');
+    name.textContent = displayWindowLabel(window.label);
+    const value = document.createElement('strong');
+    value.textContent = formatPercent(used);
+    const reset = document.createElement('small');
+    reset.textContent = typeof window.resets_at === 'number'
+      ? (window.resets_at > now ? formatResetStamp(window.resets_at) : 'Reset passed')
+      : 'Idle';
+    item.append(name, value, reset);
+    list.append(item);
+  }
+}
+
 function renderAiPanel() {
   const grid = $('#ai-grid');
   if (!grid) return;
   const now = Date.now();
   let readyCount = 0;
   let limitedCount = 0;
+  let watchCount = 0;
+  let waitingCount = 0;
   let nextReset = null;
+  let oldestRead = null;
 
   if (!grid.children.length) {
     for (const item of aiCatalog) {
@@ -190,7 +222,13 @@ function renderAiPanel() {
       card.dataset.provider = item.id;
       const mark = card.querySelector('.ai-mark');
       mark.dataset.provider = item.id;
-      mark.textContent = item.mark;
+      if (item.logoKind) mark.dataset.kind = item.logoKind;
+      const logo = document.createElement('img');
+      logo.src = item.logo;
+      logo.alt = '';
+      logo.width = item.logoKind === 'lockup' ? 92 : 34;
+      logo.height = 34;
+      mark.append(logo);
       card.querySelector('.ai-name').textContent = item.name;
       card.querySelector('.ai-plan').textContent = item.plan;
       const link = card.querySelector('.ai-usage-link');
@@ -203,16 +241,72 @@ function renderAiPanel() {
   }
 
   for (const item of aiCatalog) {
+    const live = aiUsageState.get(item.id);
     const row = aiState.get(item.id);
-    const info = effectiveTimer(row, now);
     const card = grid.querySelector(`.ai-card[data-provider="${item.id}"]`);
-    card.dataset.status = info.status;
-
     const pill = card.querySelector('.ai-pill');
     const countdown = card.querySelector('.ai-countdown');
     const fill = card.querySelector('.ai-meter-fill');
     const meta = card.querySelector('.ai-meta');
     const quick = card.querySelector('.ai-quick');
+    const edit = card.querySelector('.ai-edit');
+    const windows = card.querySelector('.ai-windows');
+
+    if (live) {
+      const info = liveUsageView(live, now);
+      card.dataset.status = info.status;
+      card.dataset.source = 'live';
+      quick.hidden = true;
+      edit.hidden = true;
+      fill.style.width = `${Math.max(0, Math.min(100, info.peak)).toFixed(1)}%`;
+      renderWindowList(card, info.windows, now);
+      if (info.checked_at && (!oldestRead || info.checked_at < oldestRead)) oldestRead = info.checked_at;
+
+      if (info.status === 'ready') {
+        readyCount++;
+        pill.textContent = 'Ready';
+        countdown.textContent = 'Available now';
+        meta.textContent = info.constrain
+          ? `Peak ${formatPercent(info.peak)} · resets ${formatResetStamp(info.constrain.resets_at)}`
+          : `Peak ${formatPercent(info.peak)}`;
+      } else if (info.status === 'limited') {
+        limitedCount++;
+        if (info.constrain && (!nextReset || info.constrain.resets_at < nextReset.reset_at)) {
+          nextReset = { name: item.name, reset_at: info.constrain.resets_at };
+        }
+        pill.textContent = 'Limited';
+        countdown.textContent = info.constrain ? formatCountdown(info.constrain.resets_at - now) : 'Limit reached';
+        meta.textContent = info.constrain
+          ? `${displayWindowLabel(info.constrain.label)} resets ${formatResetStamp(info.constrain.resets_at)}`
+          : 'A usage window is exhausted';
+      } else {
+        watchCount++;
+        if (info.constrain && (!nextReset || info.constrain.resets_at < nextReset.reset_at)) {
+          nextReset = { name: item.name, reset_at: info.constrain.resets_at };
+        }
+        pill.textContent = 'Watch';
+        countdown.textContent = info.constrain ? formatCountdown(info.constrain.resets_at - now) : 'Nearing cap';
+        meta.textContent = `${info.constrain ? displayWindowLabel(info.constrain.label) + ' · ' : ''}Peak ${formatPercent(info.peak)}`;
+      }
+      continue;
+    }
+
+    windows.replaceChildren();
+    card.dataset.source = 'manual';
+    quick.hidden = false;
+    edit.hidden = false;
+    waitingCount++;
+    const info = effectiveTimer(row, now);
+    card.dataset.status = row.updated_at ? info.status : 'waiting';
+
+    if (!row.updated_at) {
+      pill.textContent = 'Waiting';
+      countdown.textContent = 'No live read yet';
+      fill.style.width = '0%';
+      meta.textContent = 'Waiting for this Mac to sync usage data';
+      quick.hidden = true;
+      continue;
+    }
 
     if (info.status === 'ready') {
       readyCount++;
@@ -221,7 +315,7 @@ function renderAiPanel() {
       fill.style.width = '100%';
       meta.textContent = info.elapsedReset
         ? `Reset passed (${formatResetStamp(row.reset_at)})${row.note ? ' · ' + row.note : ''}`
-        : (row.note || 'No active cooldown timer');
+        : (row.note || 'Manual timer only');
       quick.textContent = `+${item.quickHours}h limit`;
       quick.classList.remove('ai-btn-primary');
       quick.onclick = () => saveAiTimer({
@@ -248,7 +342,7 @@ function renderAiPanel() {
         note: ''
       });
     } else {
-      readyCount++;
+      watchCount++;
       pill.textContent = 'Watch';
       countdown.textContent = info.remaining > 0 ? formatCountdown(info.remaining) : 'Nearing cap';
       fill.style.width = `${info.progress.toFixed(1)}%`;
@@ -268,13 +362,30 @@ function renderAiPanel() {
   }
 
   const summary = $('#ai-summary');
-  if (limitedCount === 0) {
+  if (waitingCount === aiCatalog.length) {
+    summary.dataset.state = 'limited';
+    summary.textContent = 'Waiting for live usage data';
+  } else if (limitedCount === 0 && watchCount === 0) {
     summary.dataset.state = 'ready';
     summary.textContent = `All ${aiCatalog.length} subscriptions ready`;
   } else {
     summary.dataset.state = 'limited';
-    const nextText = nextReset ? ` · Next reset: ${nextReset.name} (${formatCountdown(nextReset.reset_at - now)})` : '';
-    summary.textContent = `${readyCount} of ${aiCatalog.length} ready${nextText}`;
+    const parts = [];
+    if (readyCount) parts.push(`${readyCount} ready`);
+    if (watchCount) parts.push(`${watchCount} watch`);
+    if (limitedCount) parts.push(`${limitedCount} limited`);
+    const nextText = nextReset ? ` · ${nextReset.name} in ${formatCountdown(nextReset.reset_at - now)}` : '';
+    summary.textContent = parts.join(' · ') + nextText;
+  }
+
+  const note = $('#ai-sync-note');
+  if (oldestRead && note.dataset.tone !== 'error') {
+    const age = now - oldestRead;
+    note.hidden = false;
+    note.dataset.tone = age > 10 * 60_000 ? 'error' : 'info';
+    note.textContent = age > 10 * 60_000
+      ? `Usage snapshot is stale · last read ${formatResetStamp(oldestRead)}`
+      : `Live usage last read ${formatResetStamp(oldestRead)}`;
   }
 }
 
@@ -283,12 +394,25 @@ async function fetchAiTimers() {
     const response = await fetch('/api/ai-timers', { headers: { Accept: 'application/json' } });
     if (!response.ok) return;
     const payload = await response.json();
-    if (!Array.isArray(payload.timers)) return;
-    for (const row of payload.timers) {
-      if (row && aiState.has(row.provider)) aiState.set(row.provider, row);
+    if (Array.isArray(payload.timers)) {
+      for (const row of payload.timers) {
+        if (row && aiState.has(row.provider)) aiState.set(row.provider, row);
+      }
+      saveAiCache();
     }
-    saveAiCache();
-    $('#ai-sync-note').hidden = true;
+    if (Array.isArray(payload.usage)) {
+      aiUsageState.clear();
+      for (const row of payload.usage) {
+        if (row && aiCatalog.some(item => item.id === row.provider) && Array.isArray(row.windows)) {
+          aiUsageState.set(row.provider, row);
+        }
+      }
+      saveAiUsageCache();
+    }
+    if ($('#ai-sync-note').dataset.tone === 'error' && $('#ai-sync-note').textContent.startsWith('Could not')) {
+      $('#ai-sync-note').hidden = true;
+      delete $('#ai-sync-note').dataset.tone;
+    }
     renderAiPanel();
   } catch {
     // Keep cached values when offline or viewing locally.
@@ -320,6 +444,7 @@ async function saveAiTimer(payload) {
     $('#ai-sync-note').hidden = true;
     renderAiPanel();
   } catch {
+    $('#ai-sync-note').dataset.tone = 'error';
     $('#ai-sync-note').textContent = 'Could not sync timer to server — saved locally in this browser.';
     $('#ai-sync-note').hidden = false;
   }
@@ -335,96 +460,6 @@ function updateClock() {
   });
   $('#greeting').classList.toggle('personalized', !!state.name);
   $('#greeting').textContent = 'Good ' + period + (state.name ? ', ' + state.name : '') + '.';
-}
-
-function renderTasks() {
-  const count = state.tasks.length;
-  const done = state.tasks.filter(task => task.done).length;
-  $('progress').max = count || 1;
-  $('progress').value = done;
-  $('#summary').textContent = count ? done + ' of ' + count + (count === 1 ? ' task complete' : ' tasks complete') : 'No tasks yet';
-  for (const button of $('#filters').children) {
-    button.setAttribute('aria-pressed', button.textContent === filter);
-  }
-  $('#sort-by').value = state.sort;
-  const tasks = state.tasks.filter(task => filter === 'All' || !!task.done === (filter === 'Completed'));
-  if (state.sort === 'oldest') tasks.reverse();
-  if (state.sort === 'name') tasks.sort((a, b) => a.title.localeCompare(b.title));
-  if (state.sort === 'category') tasks.sort((a, b) => a.category.localeCompare(b.category));
-
-  const list = $('#task-list');
-  list.replaceChildren();
-  $('#no-tasks').hidden = tasks.length > 0;
-  $('#no-tasks').innerHTML = !count ? '<strong>No tasks yet</strong>Add a task to get started.'
-    : filter === 'Completed' ? '<strong>Nothing completed yet</strong>Check off a task to see it here.'
-    : '<strong>All caught up</strong>You’ve finished every task.';
-
-  tasks.forEach((task, index) => {
-    const row = $('#task-row').content.firstElementChild.cloneNode(true);
-    const checkbox = row.querySelector('input');
-    const badge = row.querySelector('.badge');
-    const button = row.querySelector('button');
-    row.querySelector('.task span').textContent = task.title;
-    checkbox.checked = !!task.done;
-    badge.textContent = badge.dataset.category = task.category;
-    badge.hidden = task.category === 'None';
-    button.setAttribute('aria-label', 'Edit or delete ' + task.title);
-    button.title = 'Edit or delete task';
-    button.onclick = () => editor('task', task);
-    checkbox.onchange = () => {
-      task.done = checkbox.checked;
-      save();
-      renderTasks();
-      const next = list.children[index] || list.lastElementChild;
-      (next?.querySelector('input') || $('#filters [aria-pressed=true]')).focus({ preventScroll: true });
-    };
-    list.append(row);
-  });
-}
-
-function renderLinks() {
-  const list = $('#link-grid');
-  list.replaceChildren();
-  $('#no-links').hidden = !!state.links.length;
-  for (const link of state.links) {
-    const card = $('#link-card').content.firstElementChild.cloneNode(true);
-    const button = card.querySelector('button');
-    const logo = card.querySelector('.logo');
-    const url = website(link.url);
-    card.querySelector('a').href = url.href;
-    card.querySelector('.link-name').textContent = link.label;
-    logo.setAttribute('aria-hidden', 'true');
-    const art = logos.get(url.hostname);
-    if (art) logo.innerHTML = '<svg viewBox="0 0 36 36">' + art + '</svg>';
-    else logo.textContent = Array.from(link.label)[0]?.toUpperCase();
-    button.setAttribute('aria-label', 'Edit or delete ' + link.label);
-    button.title = 'Edit or delete link';
-    button.onclick = () => editor('link', link);
-    list.append(card);
-  }
-}
-
-function removeItem(type, item) {
-  const items = state[type + 's'];
-  const index = items.indexOf(item);
-  const render = type === 'task' ? renderTasks : renderLinks;
-  items.splice(index, 1);
-  dialog.close();
-  save();
-  render();
-  $('#new-' + type).focus({ preventScroll: true });
-  const toast = $('#toast');
-  toast.hidden = false;
-  $('#toast span').textContent = type === 'task' ? 'Task deleted' : 'Link deleted';
-  $('#toast button').onclick = () => {
-    items.splice(index, 0, item);
-    toast.hidden = true;
-    save();
-    render();
-    $('#new-' + type).focus({ preventScroll: true });
-  };
-  clearTimeout(undoTimer);
-  undoTimer = setTimeout(() => { toast.hidden = true; }, 9000);
 }
 
 function editor(type, item) {
@@ -468,18 +503,11 @@ function editor(type, item) {
       };
     }
   } else {
-    $('#dialog-title').textContent = settings ? 'Settings' : (item ? 'Edit ' : 'Add ') + type;
-    $('#save').textContent = settings || item ? 'Save changes' : 'Add ' + type;
-    $('#remove').hidden = !item;
-    $('#remove').onclick = () => removeItem(type, item);
-    if (settings) {
-      $('#name').value = state.name;
-      $('#format').value = state.format;
-    } else if (item) {
-      for (const field of form.querySelectorAll('fieldset:enabled input, fieldset:enabled select')) {
-        field.value = item[field.id];
-      }
-    }
+    $('#dialog-title').textContent = 'Settings';
+    $('#save').textContent = 'Save changes';
+    $('#remove').hidden = true;
+    $('#name').value = state.name;
+    $('#format').value = state.format;
   }
 
   form.onsubmit = event => {
@@ -517,35 +545,13 @@ function editor(type, item) {
       return;
     }
 
-    if (settings) {
-      state.name = $('#name').value.trim();
-      state.format = $('#format').value;
-      updateClock();
-      renderAiPanel();
-    } else if (type === 'task') {
-      const task = { title: $('#title').value.trim(), category: $('#category').value };
-      if (item) Object.assign(item, task);
-      else {
-        state.tasks.unshift(task);
-        filter = 'All';
-      }
-      renderTasks();
-    } else {
-      const raw = $('#url').value.trim();
-      const url = website(/^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : 'https://' + raw);
-      if (!url) {
-        $('#url').setCustomValidity('Enter an HTTP or HTTPS website address.');
-        $('#url').reportValidity();
-        return;
-      }
-      const link = { label: $('#label').value.trim(), url: url.href };
-      if (item) Object.assign(item, link);
-      else state.links.push(link);
-      renderLinks();
-    }
+    state.name = $('#name').value.trim();
+    state.format = $('#format').value;
+    updateClock();
+    renderAiPanel();
     save();
     dialog.close();
-    if (item && !timer) $('#new-' + type).focus({ preventScroll: true });
+    $('#preferences').focus({ preventScroll: true });
   };
   dialog.showModal();
   const focusTarget = timer ? $('#timer-duration') : form.querySelector('input:enabled');
@@ -555,25 +561,11 @@ function editor(type, item) {
 form.oninput = ({ target }) => {
   target.setCustomValidity(target.required && !target.value.trim() ? 'Enter a value.' : '');
 };
-$('#filters').onclick = ({ target }) => {
-  if (target.tagName === 'BUTTON') {
-    filter = target.textContent;
-    renderTasks();
-  }
-};
-$('#sort-by').onchange = event => {
-  state.sort = event.target.value;
-  save();
-  renderTasks();
-};
 $('#cancel').onclick = () => dialog.close();
-$('#new-task').onclick = () => editor('task');
-$('#new-link').onclick = () => editor('link');
 $('#preferences').onclick = () => editor('settings');
 updateClock();
 setInterval(updateClock, 15000);
-renderTasks();
-renderLinks();
 renderAiPanel();
 fetchAiTimers();
 setInterval(renderAiPanel, 1000);
+setInterval(fetchAiTimers, 30000);
