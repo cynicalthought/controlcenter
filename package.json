@@ -1,0 +1,8 @@
+{
+  "name": "controlcenter",
+  "private": true,
+  "scripts": {
+    "test": "node --test worker/*.test.mjs scripts/*.test.mjs",
+    "check-deploy": "node scripts/check-deploy.mjs"
+  }
+}

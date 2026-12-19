@@ -15,10 +15,12 @@ The live site runs on Cloudflare Workers. The Worker authenticates every asset r
 Deploy from a local machine with access to the private report, the dashboard PDF, the digital title-register page, and the Saxon Drive folder. Keep `Mavrommatis.compreg.pdf`, `title-register.html`, and `saxon-drive` next to the report so the prepare script can stage them. The register page and the Saxon Drive files stay out of Git.
 
 ```sh
-node --test worker/*.test.mjs
+npm test
 node scripts/prepare-assets.mjs "/path/to/Airbnb UK income.html" "/path/to/apartment-3d"
 npx wrangler deploy
 ```
+
+Commit, push to `main`, and stage the assets before deploying. Wrangler first runs `scripts/check-deploy.mjs`, which stops the deployment if the folder has uncommitted or untracked files, its commit is not the latest `main` on GitHub, or the staged files differ from the committed ones.
 
 On the first deployment, pass `--secrets-file` with a private JSON file outside the repository containing `SITE_PASSWORD` and an independent, randomly generated `SESSION_SECRET`. Subsequent deployments preserve the configured secrets. Wrangler uploads only the staged assets. The staging directory is git-ignored and the private report is never committed.
 

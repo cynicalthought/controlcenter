@@ -2,6 +2,8 @@
   "name": "controlcenter",
   "main": "worker/index.mjs",
   "compatibility_date": "2026-12-18",
+  // Runs before every deploy and stops it when this copy does not match GitHub.
+  "build": { "command": "node scripts/check-deploy.mjs" },
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
