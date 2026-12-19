@@ -34,7 +34,7 @@ npx wrangler d1 migrations apply controlcenter-airbnb --remote
 
 ## Tavros Apartment Remodel
 
-The Remodel page links to the original studio and hotel-suite walkthroughs and renders. The prepare script stages the `boutique` and `hotel` exports from the apartment design folder alongside the report. The optional design folder argument defaults to `~/Documents/apartment-3d`. The assets stay behind site sign-in and out of Git.
+The Remodel page links to two 3D walkthroughs: the apartment as it is now and the latest planned remodel. The prepare script stages the `current` and `fitted` exports from the apartment design folder alongside the report. When a newer design replaces `fitted`, change its `source` in the script. The optional design folder argument defaults to `~/Documents/apartment-3d`. The assets stay behind site sign-in and out of Git.
 
 ## Saxon Drive
 
