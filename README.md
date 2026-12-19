@@ -2,9 +2,10 @@
 
 A personal dashboard built with plain HTML, CSS and JavaScript. [Open Control Center](https://controlcenter.mavrommatis.workers.dev/). The GitHub Pages address redirects to the protected site.
 
-- **Overview** shows AI subscription usage and links to the income, title and remodel records.
+- **Overview** shows AI subscription usage, income for the current tax year and links to the income, title and remodel records.
 - **Settings** lets you personalize the greeting and choose a 12- or 24-hour clock.
 - **Income** groups UK and Greek records by month received and currency. Enter gross income, fees and tax withheld, then filter by income source or date range. Use the CSV export to keep a copy.
+- **Tax-year summary** groups the same records by UK tax year (6 April to 5 April) and Greek tax year (the calendar year), with a CSV export for each. Airbnb and ledger amounts are kept separate, currencies are not converted, and no tax is calculated.
 
 Income entries are stored in the protected `income_entries` table and appear on every signed-in device. Entries saved in a browser before that change move to the database the next time the Income page opens there, and the browser keeps a copy under `controlcenter.income.v1.backup`. The greeting name and clock format stay in the browser.
 
@@ -26,7 +27,7 @@ On the first deployment, pass `--secrets-file` with a private JSON file outside 
 
 ## Editing Airbnb amounts
 
-The monthly report saves Income and Expenses edits to the protected `AIRBNB_DB` database. An edit takes precedence over the imported amount for that one cell. Saving a blank value removes the edit and restores the imported value. Enter a GBP amount or an addition or subtraction formula starting with `=`. The report saves the calculated amount and uses it to update profit.
+The monthly report saves Income and Expenses edits to the protected `AIRBNB_DB` database. An edit takes precedence over the imported amount for that one cell. Saving a blank value removes the edit and restores the imported value. Enter a GBP amount or an addition or subtraction formula starting with `=`. The report saves the calculated amount and uses it to update profit. **Export CSV** downloads the selected year, including edits. The prepare script also stages the imported amounts as `airbnb-data.json`, which the Overview and the tax-year summary read behind sign-in.
 
 Apply pending database migrations before deploying Worker changes.
 

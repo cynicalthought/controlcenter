@@ -192,6 +192,34 @@ period.addEventListener("change", () => {
   render();
 });
 
+const exportButton = document.createElement("button");
+exportButton.type = "button";
+exportButton.className = "report-export";
+exportButton.textContent = "Export CSV";
+exportButton.disabled = true;
+const controls = document.createElement("div");
+controls.className = "report-controls";
+const picker = period.closest(".year-picker");
+picker.before(controls);
+controls.append(picker, exportButton);
+
+exportButton.addEventListener("click", () => {
+  const year = Number(period.value.slice(0, 4));
+  const amount = cents => cents === undefined ? "" : (cents / 100).toFixed(2);
+  const lines = ["Month,Income (GBP),Expenses (GBP),Profit (GBP)"];
+  monthNames.forEach((_, index) => {
+    const { month, income, expense, profit } = rowFor(data[period.value].months[index], year, index);
+    if (income === undefined && expense === undefined) return;
+    lines.push([`${index < 9 ? year : year + 1}-${String(month).padStart(2, "0")}`, amount(income), amount(expense), amount(profit)].join(","));
+  });
+  const url = URL.createObjectURL(new Blob(["\uFEFF", lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `airbnb-${period.value.replace("–", "-")}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 async function loadOverrides() {
   if (location.protocol !== "https:") return render();
   period.disabled = true;
@@ -202,6 +230,7 @@ async function loadOverrides() {
     const saved = await response.json();
     for (const change of saved.overrides) overrides.set(key(change), change.cents);
     editable = true;
+    exportButton.disabled = false;
     editHelp.hidden = false;
     status.textContent = "";
   } catch {

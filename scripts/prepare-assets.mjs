@@ -16,9 +16,14 @@ if (!report.includes(opening)) {
   throw new Error("The Airbnb report must contain a <main> element.");
 }
 
+const reportData = /<script type="application\/json" id="report-data">([\s\S]*?)<\/script>/.exec(report)?.[1];
+if (!reportData) throw new Error("The Airbnb report must contain its report-data block.");
+JSON.parse(reportData);
+
 const files = [
   "index.html", "styles.css", "app.js", "mark.svg", "lake.webp",
   "income.html", "income.css", "income.js", "report.css", "report.js",
+  "tax.html", "tax.css", "tax.js", "tax-data.js", "overview-money.js",
   "tavros.html", "tavros.css", "title.css"
 ];
 const logoFiles = ["logos/claude.svg", "logos/codex.svg", "logos/antigravity.svg", "logos/cursor.svg"];
@@ -41,7 +46,7 @@ const saxonViews = (await readdir(resolve(saxonRoot, "views"))).filter(name => n
 if (!saxonPhotos.length || saxonPhotos.join() !== saxonViews.join()) {
   throw new Error("Saxon Drive needs matching thumbnail and photograph files.");
 }
-const allowedPaths = new Set([...files, ...logoFiles, "logos", "airbnb-report.html", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
+const allowedPaths = new Set([...files, ...logoFiles, "logos", "airbnb-report.html", "airbnb-data.json", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
 for (const design of designs) {
   const dir = `tavros/${design.target}`;
   allowedPaths.add(dir);
@@ -137,3 +142,5 @@ const protectedReport = report.replace(/<style id="report-styles">[\s\S]*?<\/sty
   .replace(/<script id="report-code">[\s\S]*?<\/script>/, '<script src="/report.js" defer></script>')
   .replace(opening, reportStyles + reportHeader + opening);
 await writeFile(new URL("airbnb-report.html", assets), protectedReport, { mode: 0o600 });
+// The Overview and tax-year summary read the same imported amounts as the report.
+await writeFile(new URL("airbnb-data.json", assets), reportData, { mode: 0o600 });

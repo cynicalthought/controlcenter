@@ -47,6 +47,10 @@ h2 { font-size: 1.1rem; letter-spacing: -.02em; }
 .report-intro .detail { margin-top: .5rem; }
 .year-picker { display: grid; gap: .3rem; font-size: .84rem; font-weight: 700; }
 select { min-width: 10rem; min-height: 2.7rem; border: 1px solid #9aa79d; border-radius: .5rem; padding: .5rem .7rem; background: var(--paper); color: var(--ink); font: inherit; }
+.report-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+.report-export { min-height: 2.7rem; padding: .5rem 1rem; border: 1px solid #9aa79d; border-radius: .5rem; background: var(--paper); color: var(--accent); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.report-export:hover:enabled { background: var(--mist); }
+.report-export:disabled { opacity: .6; cursor: default; }
 .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin-block: 1.25rem; }
 .summary div, .report-panel, details { background: var(--paper); border: 1px solid var(--line); border-radius: .85rem; }
 .summary div { padding: clamp(.55rem, 2vw, 1rem); }
@@ -100,7 +104,7 @@ summary { cursor: pointer; font-weight: 700; }
     gap: .25rem .7rem;
   }
   .report-header nav a { min-height: 2.5rem; }
-  .year-picker, .year-picker select { width: 100%; }
+  .report-controls, .report-export, .year-picker, .year-picker select { width: 100%; }
   .summary { gap: .4rem; }
 }
 .chart-frame { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; margin-block: 1rem .7rem; }

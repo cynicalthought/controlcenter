@@ -526,6 +526,24 @@ input:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rg
 .record-actions .outlined:hover { background: var(--soft); }
 .record-card:last-child .record-actions .primary { grid-column: 1 / -1; }
 
+/* Overview income */
+.money-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.money-head a { color: var(--green); font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.money-head a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.money-note { margin: 1rem 0 0; color: var(--muted); font-size: .9rem; }
+.record-card.money-card p { min-height: 0; }
+.money-card .figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .4rem .75rem;
+  margin-top: 1rem;
+  font-size: .92rem;
+  font-variant-numeric: tabular-nums;
+}
+.money-card dt { color: var(--muted); }
+.money-card dd { margin: 0; text-align: right; }
+.money-card dt:last-of-type, .money-card dd:last-of-type { padding-top: .5rem; color: var(--green); font-size: 1.1rem; font-weight: 700; }
+
 /* Dialog & toast */
 dialog { width: min(460px, 94%); color: var(--ink); box-shadow: 0 24px 80px rgba(18, 40, 27, .24); }
 dialog::backdrop { background: rgba(18, 40, 27, .45); backdrop-filter: blur(3px); }

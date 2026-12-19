@@ -11,6 +11,7 @@
   font-size: .95rem;
   font-weight: 600;
 }
+.page-links { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
 .report-link:hover, .clear:hover { text-decoration: underline; text-underline-offset: .25em; }
 .report-link svg { width: 1.1rem; height: 1.1rem; }
 .panel { margin-top: var(--gap); }
