@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,7 +34,6 @@ const saxonRoot = resolve(process.argv[4] ?? resolve(dirname(resolve(reportPath)
 const saxonName = "saxon.html";
 const saxonStyle = "saxon.css";
 const saxonRenders = ["overview", "upstairs", "exterior", "street", "plan", "walk", "onebed", "premium", "executive", "garden", "cutaway"];
-const saxonFlats = ["onebed", "premium", "executive", "outside"];
 const saxonPhotos = (await readdir(resolve(saxonRoot, "thumbs"))).filter(name => name.endsWith(".jpg")).sort();
 const saxonViews = (await readdir(resolve(saxonRoot, "views"))).filter(name => name.endsWith(".jpg")).sort();
 if (!saxonPhotos.length || saxonPhotos.join() !== saxonViews.join()) {
@@ -47,20 +46,17 @@ for (const design of designs) {
   allowedPaths.add(`${dir}/apartment.html`);
   for (const name of design.renders) allowedPaths.add(`${dir}/${name}.png`);
 }
-allowedPaths.add("saxon/apartment.html");
 allowedPaths.add("saxon/photos.html");
 allowedPaths.add("saxon/catalog.json");
-allowedPaths.add("saxon/flats");
 allowedPaths.add("saxon/renders");
 allowedPaths.add("saxon/thumbs");
 allowedPaths.add("saxon/views");
-for (const name of saxonFlats) allowedPaths.add(`saxon/flats/${name}.js`);
 for (const name of saxonRenders) allowedPaths.add(`saxon/renders/${name}.jpg`);
 for (const name of saxonPhotos) {
   allowedPaths.add(`saxon/thumbs/${name}`);
   allowedPaths.add(`saxon/views/${name}`);
 }
-const saxonDirectories = new Set(["tavros", "saxon", "saxon/flats", "saxon/renders", "saxon/thumbs", "saxon/views", ...designs.map(design => `tavros/${design.target}`)]);
+const saxonDirectories = new Set(["tavros", "saxon", "saxon/renders", "saxon/thumbs", "saxon/views", ...designs.map(design => `tavros/${design.target}`)]);
 async function checkStage(directory, prefix = "") {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const name = `${prefix}${entry.name}`;
@@ -72,6 +68,9 @@ async function checkStage(directory, prefix = "") {
   }
 }
 await mkdir(fileURLToPath(assets), { recursive: true, mode: 0o700 });
+// The walkthrough now lives in its own repository: clear copies staged by earlier versions.
+await rm(new URL("saxon/apartment.html", assets), { force: true });
+await rm(new URL("saxon/flats/", assets), { recursive: true, force: true });
 await checkStage(assets);
 await Promise.all([
   ...files.map(file => copyFile(new URL(file, site), new URL(file, assets))),
@@ -82,23 +81,12 @@ await Promise.all([
 ]);
 {
   const dir = new URL("saxon/", assets);
-  const viewer = await readFile(resolve(saxonRoot, "apartment.html"), "utf8");
-  if (!viewer.includes("<header>") || !viewer.includes("</style></head>")) {
-    throw new Error("Unexpected Saxon Drive viewer markup.");
-  }
-  const linkStyle = ".back-link{border:1px solid #72807c;border-radius:8px;padding:7px 12px;background:#232c29;color:#fff;text-decoration:none}.back-link:focus-visible{outline:2px solid #e8b84a;outline-offset:3px}";
-  const html = viewer.replace(/<title>[^<]*<\/title>/, "<title>72 Saxon Drive · Control Center</title>")
-    .replace("</style></head>", linkStyle + "</style></head>")
-    .replace("<header>", '<header><a class="back-link" href="/saxon.html">Back to Saxon Drive</a>');
-  await mkdir(new URL("flats/", dir), { recursive: true, mode: 0o700 });
   await mkdir(new URL("renders/", dir), { recursive: true, mode: 0o700 });
   await mkdir(new URL("thumbs/", dir), { recursive: true, mode: 0o700 });
   await mkdir(new URL("views/", dir), { recursive: true, mode: 0o700 });
-  await writeFile(new URL("apartment.html", dir), html, { mode: 0o600 });
   await copyFile(resolve(saxonRoot, "photos.html"), new URL("photos.html", dir));
   await copyFile(resolve(saxonRoot, "catalog.json"), new URL("catalog.json", dir));
   await Promise.all([
-    ...saxonFlats.map(name => copyFile(resolve(saxonRoot, "flats", `${name}.js`), new URL(`flats/${name}.js`, dir))),
     ...saxonRenders.map(name => copyFile(resolve(saxonRoot, "renders", `${name}.jpg`), new URL(`renders/${name}.jpg`, dir))),
     ...saxonPhotos.map(name => copyFile(resolve(saxonRoot, "thumbs", name), new URL(`thumbs/${name}`, dir))),
     ...saxonViews.map(name => copyFile(resolve(saxonRoot, "views", name), new URL(`views/${name}`, dir)))
