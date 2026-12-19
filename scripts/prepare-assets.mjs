@@ -33,8 +33,8 @@ const titleSource = resolve(dirname(resolve(reportPath)), "title-register.html")
 const saxonRoot = resolve(process.argv[4] ?? resolve(dirname(resolve(reportPath)), "saxon-drive"));
 const saxonName = "saxon.html";
 const saxonStyle = "saxon.css";
-const saxonRenders = ["overview", "upstairs", "exterior", "plan", "walk", "onebed", "premium", "executive", "garden", "cutaway"];
-const saxonFlats = ["onebed", "premium", "executive"];
+const saxonRenders = ["overview", "upstairs", "exterior", "street", "plan", "walk", "onebed", "premium", "executive", "garden", "cutaway"];
+const saxonFlats = ["onebed", "premium", "executive", "outside"];
 const saxonPhotos = (await readdir(resolve(saxonRoot, "thumbs"))).filter(name => name.endsWith(".jpg")).sort();
 const saxonViews = (await readdir(resolve(saxonRoot, "views"))).filter(name => name.endsWith(".jpg")).sort();
 if (!saxonPhotos.length || saxonPhotos.join() !== saxonViews.join()) {
