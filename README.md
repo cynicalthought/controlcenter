@@ -12,7 +12,7 @@ Data stays in local storage for this browser profile and site address. It does n
 
 The live site runs on Cloudflare Workers. The Worker authenticates every asset request, including direct requests for the Airbnb report. A successful sign-in sets a cookie that expires after 30 days.
 
-Deploy from a local machine with access to the private report, the dashboard PDF, and the digital title-register page. Keep `Mavrommatis.compreg.pdf` and `title-register.html` next to the report so the prepare script can stage them. The register page stays out of Git.
+Deploy from a local machine with access to the private report, the dashboard PDF, the digital title-register page, and the Saxon Drive folder. Keep `Mavrommatis.compreg.pdf`, `title-register.html`, and `saxon-drive` next to the report so the prepare script can stage them. The register page and the Saxon Drive files stay out of Git.
 
 ```sh
 node --test worker/*.test.mjs
@@ -34,7 +34,11 @@ npx wrangler d1 migrations apply controlcenter-airbnb --remote
 
 ## Tavros Apartment Remodel
 
-The Remodel page links to the original studio and hotel-suite walkthroughs and renders. The prepare script stages the `boutique` and `hotel` exports from the apartment design folder alongside the report. The optional design folder argument defaults to `~/Documents/apartment-3d`. The assets stay behind site sign-in and out of Git.
+The Remodel page links to two 3D walkthroughs: the apartment as it is now and the latest planned remodel. The prepare script stages the `current` and `fitted` exports from the apartment design folder alongside the report. When a newer design replaces `fitted`, change its `source` in the script. Both use the same viewer, kept in the `walkthrough` folder beside the designs, with the controls of the Saxon Drive walkthrough: photos, 3D, floor plan, gallery and room map. After changing a model, run `node walkthrough/build.mjs current --bake` or `node walkthrough/build.mjs remodel --bake` there to rebuild it. The optional design folder argument defaults to `~/Documents/apartment-3d`. The assets stay behind site sign-in and out of Git.
+
+## Saxon Drive
+
+The Saxon page links to the house walkthrough, which is now [its own site](https://72-saxon-drive-particulars.mavrommatis.workers.dev/) with its own [repository](https://github.com/cynicalthought/72-Saxon-Drive-Particulars). The prepare script stages `saxon.html`, its stills, and the photograph gallery from the private `saxon-drive` folder beside the Airbnb report. Those files stay behind site sign-in and out of Git. The gallery loads thumbnails until a photograph is opened.
 
 ## Title register
 
