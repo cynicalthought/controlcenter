@@ -1,14 +1,19 @@
 const COOKIE = "__Host-control-center";
 const LIFETIME = 30 * 24 * 60 * 60;
 const MAX_BODY = 4096;
+const MAX_VAULT_BODY = 8192;
 const MONTHS_PATH = "/api/airbnb-months";
 const TIMERS_PATH = "/api/ai-timers";
 const USAGE_PATH = "/api/ai-usage";
+const PASSWORDS_PATH = "/api/passwords";
+const VAULT_KINDS = new Set(["api_key", "password"]);
+const VAULT_FIELDS = new Set(["label", "kind", "service", "username", "secret", "notes"]);
 const AI_PROVIDERS = new Set(["claude", "codex", "antigravity", "cursor"]);
 const AI_STATUSES = new Set(["ready", "limited", "watch"]);
 const AI_WINDOW_KINDS = new Set(["session", "weekly", "monthly", "other"]);
 const MAX_EPOCH_MS = 4_102_444_800_000;
 const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { fatal: true });
 
 function cookie(value, seconds) {
   return `${COOKIE}=${value}; Path=/; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Lax`;
@@ -87,17 +92,17 @@ function mediaType(request) {
   return request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
 }
 
-async function readBoundedBody(request) {
-  if (Number(request.headers.get("Content-Length")) > MAX_BODY) return null;
+async function readBoundedBody(request, maxBytes = MAX_BODY) {
+  if (Number(request.headers.get("Content-Length")) > maxBytes) return null;
   if (!request.body) return new Uint8Array();
 
   const reader = request.body.getReader();
-  const buffer = new Uint8Array(MAX_BODY);
+  const buffer = new Uint8Array(maxBytes);
   let length = 0;
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    if (length + value.byteLength > MAX_BODY) {
+    if (length + value.byteLength > maxBytes) {
       await reader.cancel();
       return null;
     }
@@ -336,13 +341,180 @@ async function aiUsage(request, db, origin) {
   return Response.json({ usage });
 }
 
+function toBase64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function fromBase64(text) {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function importVaultKey(secret) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode("vault-key:" + secret));
+  return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
+async function encryptVaultSecret(plaintext, secret) {
+  const key = await importVaultKey(secret);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(plaintext));
+  return `v1:${toBase64(iv)}:${toBase64(new Uint8Array(encrypted))}`;
+}
+
+async function decryptVaultSecret(encoded, secret) {
+  if (typeof encoded !== "string") throw new Error("Invalid secret encoding.");
+  const parts = encoded.split(":");
+  if (parts.length !== 3 || parts[0] !== "v1") throw new Error("Unsupported secret version.");
+  const iv = fromBase64(parts[1]);
+  const ciphertext = fromBase64(parts[2]);
+  const key = await importVaultKey(secret);
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
+  return decoder.decode(plaintext);
+}
+
+function parseVaultEntry(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const keys = Object.keys(value);
+  if (keys.some(k => !VAULT_FIELDS.has(k))) return null;
+  const { label, kind, service = "", username = "", secret, notes = "" } = value;
+  if (typeof label !== "string" || typeof kind !== "string" || typeof secret !== "string" ||
+      typeof service !== "string" || typeof username !== "string" || typeof notes !== "string") {
+    return null;
+  }
+  const cleanLabel = label.trim();
+  const cleanService = service.trim();
+  const cleanUsername = username.trim();
+  const cleanNotes = notes.trim();
+  if (!cleanLabel || cleanLabel.length > 120) return null;
+  if (!VAULT_KINDS.has(kind)) return null;
+  if (cleanService.length > 120 || cleanUsername.length > 160 || cleanNotes.length > 500) return null;
+  if (!secret || secret.length > 2048) return null;
+  return {
+    label: cleanLabel,
+    kind,
+    service: cleanService,
+    username: cleanUsername,
+    secret,
+    notes: cleanNotes,
+  };
+}
+
+function passwordIdFromPath(pathname) {
+  const match = /^\/api\/passwords\/([1-9]\d*)$/.exec(pathname);
+  if (!match) return null;
+  const id = Number(match[1]);
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+async function vaultEntries(request, env, origin, id) {
+  const db = env.AIRBNB_DB;
+  if (id === null) {
+    if (request.method === "GET") {
+      const result = await db.prepare(
+        "SELECT id, label, kind, service, username, secret_enc, notes, created_at, updated_at FROM vault_entries ORDER BY updated_at DESC, id DESC"
+      ).all();
+      if (result?.success !== true || !Array.isArray(result.results)) return unavailable(true);
+      const entries = [];
+      for (const row of result.results) {
+        const secret = await decryptVaultSecret(row.secret_enc, env.SESSION_SECRET);
+        entries.push({
+          id: row.id,
+          label: row.label,
+          kind: row.kind,
+          service: row.service,
+          username: row.username,
+          secret,
+          notes: row.notes,
+          created_at: row.created_at,
+          updated_at: row.updated_at,
+        });
+      }
+      return Response.json({ entries });
+    }
+    if (request.method !== "POST") return apiError(405, "Method not allowed.", { Allow: "GET, POST" });
+    if (request.headers.get("Origin") !== origin) return apiError(403, "Forbidden.");
+    if (mediaType(request) !== "application/json") return apiError(415, "Expected JSON.");
+    const body = await readBoundedBody(request, MAX_VAULT_BODY);
+    if (!body) return apiError(413, "Request too large.");
+    let value;
+    try {
+      value = JSON.parse(decoder.decode(body));
+    } catch {
+      return apiError(400, "Invalid JSON.");
+    }
+    const parsed = parseVaultEntry(value);
+    if (!parsed) return apiError(400, "Invalid entry.");
+
+    const now = Date.now();
+    const secretEnc = await encryptVaultSecret(parsed.secret, env.SESSION_SECRET);
+    const result = await db.prepare(
+      `INSERT INTO vault_entries (label, kind, service, username, secret_enc, notes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       RETURNING id, label, kind, service, username, notes, created_at, updated_at`
+    ).bind(
+      parsed.label, parsed.kind, parsed.service, parsed.username,
+      secretEnc, parsed.notes, now, now
+    ).all();
+    if (result?.success !== true || !Array.isArray(result.results) || result.results.length !== 1) {
+      return unavailable(true);
+    }
+    const row = result.results[0];
+    return Response.json({ entry: { ...row, secret: parsed.secret } }, { status: 201 });
+  }
+
+  if (request.method === "DELETE") {
+    if (request.headers.get("Origin") !== origin) return apiError(403, "Forbidden.");
+    const result = await db.prepare("DELETE FROM vault_entries WHERE id = ? RETURNING id").bind(id).all();
+    if (result?.success !== true || !Array.isArray(result.results)) return unavailable(true);
+    if (result.results.length === 0) return apiError(404, "Entry not found.");
+    return Response.json({ deleted: id });
+  }
+  if (request.method !== "PUT") return apiError(405, "Method not allowed.", { Allow: "PUT, DELETE" });
+  if (request.headers.get("Origin") !== origin) return apiError(403, "Forbidden.");
+  if (mediaType(request) !== "application/json") return apiError(415, "Expected JSON.");
+  const body = await readBoundedBody(request, MAX_VAULT_BODY);
+  if (!body) return apiError(413, "Request too large.");
+  let value;
+  try {
+    value = JSON.parse(decoder.decode(body));
+  } catch {
+    return apiError(400, "Invalid JSON.");
+  }
+  const parsed = parseVaultEntry(value);
+  if (!parsed) return apiError(400, "Invalid entry.");
+
+  const now = Date.now();
+  const secretEnc = await encryptVaultSecret(parsed.secret, env.SESSION_SECRET);
+  const result = await db.prepare(
+    `UPDATE vault_entries
+     SET label = ?, kind = ?, service = ?, username = ?, secret_enc = ?, notes = ?, updated_at = ?
+     WHERE id = ?
+     RETURNING id, label, kind, service, username, notes, created_at, updated_at`
+  ).bind(
+    parsed.label, parsed.kind, parsed.service, parsed.username,
+    secretEnc, parsed.notes, now, id
+  ).all();
+  if (result?.success !== true || !Array.isArray(result.results)) return unavailable(true);
+  if (result.results.length === 0) return apiError(404, "Entry not found.");
+  const row = result.results[0];
+  return Response.json({ entry: { ...row, secret: parsed.secret } });
+}
+
 function unavailable(api = false) {
   if (api) return apiError(503, "Service unavailable.");
   return new Response("Service unavailable.", { status: 503 });
 }
 
 function isApiPath(pathname) {
-  return pathname === MONTHS_PATH || pathname === TIMERS_PATH || pathname === USAGE_PATH;
+  return pathname === MONTHS_PATH || pathname === TIMERS_PATH || pathname === USAGE_PATH ||
+    pathname === PASSWORDS_PATH || passwordIdFromPath(pathname) !== null;
 }
 
 async function route(request, env, { pathname, origin, protocol }) {
@@ -369,6 +541,9 @@ async function route(request, env, { pathname, origin, protocol }) {
   if (pathname === MONTHS_PATH) return airbnbMonths(request, env.AIRBNB_DB, origin);
   if (pathname === TIMERS_PATH) return aiTimers(request, env.AIRBNB_DB, origin);
   if (pathname === USAGE_PATH) return aiUsage(request, env.AIRBNB_DB, origin);
+  if (pathname === PASSWORDS_PATH) return vaultEntries(request, env, origin, null);
+  const passwordId = passwordIdFromPath(pathname);
+  if (passwordId !== null) return vaultEntries(request, env, origin, passwordId);
   return env.ASSETS.fetch(request);
 }
 

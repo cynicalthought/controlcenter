@@ -23,7 +23,8 @@ JSON.parse(reportData);
 const files = [
   "index.html", "styles.css", "app.js", "mark.svg", "lake.webp",
   "airbnb.js", "overview-airbnb.js", "report.css", "report.js",
-  "tavros.html", "tavros.css", "title.css"
+  "tavros.html", "tavros.css", "title.css",
+  "passwords.html", "passwords.css", "passwords.js"
 ];
 const logoFiles = ["logos/claude.svg", "logos/codex.svg", "logos/antigravity.svg", "logos/cursor.svg"];
 const designRoot = resolve(process.argv[3] ?? resolve(homedir(), "Documents", "apartment-3d"));
@@ -135,6 +136,7 @@ const reportHeader = `<header class="report-header">
       <a href="/title.html">Title</a>
       <a href="/tavros.html">Remodel</a>
       <a href="/saxon.html">Saxon</a>
+      <a href="/passwords.html">Passwords</a>
     </nav>
     <a class="report-signout" href="/logout">Sign out</a>
   </div>

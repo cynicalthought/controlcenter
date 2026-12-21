@@ -517,3 +517,142 @@ test("AI usage validation rejects unknown providers, bad windows and extra keys"
   options.headers["Content-Type"] = "text/plain";
   assert.equal((await submit(options.body)).status, 415);
 });
+
+const passwordsPath = "/api/passwords";
+const sampleVaultEntry = {
+  label: "Demo Δοκιμή Key",
+  kind: "api_key",
+  service: "Demo Service",
+  username: "demo@example.test",
+  secret: "dummy_test_secret_1234567890",
+  notes: "Test note",
+};
+
+function vaultDb(t) {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("./migrations/0005_vault_entries.sql", import.meta.url), "utf8"));
+  return {
+    raw: db,
+    prepare(sql) {
+      const statement = db.prepare(sql);
+      return {
+        all: async () => ({ success: true, results: statement.all() }),
+        bind: (...args) => ({
+          all: async () => ({ success: true, results: statement.all(...args) }),
+          async run() {
+            statement.run(...args);
+            return { success: true };
+          },
+        }),
+      };
+    },
+  };
+}
+
+test("passwords API requires authentication, same-origin mutations, and valid methods", async () => {
+  const { send, login, assets } = fixture();
+  const cookie = session(await login());
+  for (const path of [passwordsPath, `${passwordsPath}/1`]) {
+    for (const options of [{}, withCookie(cookie + "x"), { method: "POST" }, jsonPost(cookie + "x", sampleVaultEntry)]) {
+      const response = await send(path, options);
+      assert.equal(response.status, 401);
+      assert.deepEqual(await response.json(), { error: "Authentication required." });
+    }
+  }
+  for (const value of [undefined, "null", "https://other.test"]) {
+    const options = jsonPost(cookie, sampleVaultEntry);
+    if (value) options.headers.Origin = value;
+    else delete options.headers.Origin;
+    assert.equal((await send(passwordsPath, options)).status, 403);
+    assert.equal((await send(`${passwordsPath}/1`, { ...options, method: "PUT" })).status, 403);
+    const delHeaders = { Cookie: cookie };
+    if (value) delHeaders.Origin = value;
+    assert.equal((await send(`${passwordsPath}/1`, { method: "DELETE", headers: delHeaders })).status, 403);
+  }
+  const deniedRoot = await send(passwordsPath, { ...withCookie(cookie), method: "DELETE" });
+  assert.equal(deniedRoot.status, 405);
+  assert.equal(deniedRoot.headers.get("Allow"), "GET, POST");
+  const deniedItem = await send(`${passwordsPath}/1`, { ...withCookie(cookie), method: "GET" });
+  assert.equal(deniedItem.status, 405);
+  assert.equal(deniedItem.headers.get("Allow"), "PUT, DELETE");
+  assert.deepEqual(assets, []);
+});
+
+test("passwords API encrypts secrets at rest and supports create, list, update, and delete", async t => {
+  const now = Date.UTC(2026, 11, 22, 0, 30, 0);
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const db = vaultDb(t);
+  const { send, login, assets } = fixture({ AIRBNB_DB: db });
+  const cookie = session(await login());
+
+  const initial = await send(passwordsPath, withCookie(cookie));
+  assert.equal(initial.status, 200);
+  assert.deepEqual(await initial.json(), { entries: [] });
+
+  const created = await send(passwordsPath, jsonPost(cookie, sampleVaultEntry));
+  assert.equal(created.status, 201);
+  const createdBody = await created.json();
+  assert.equal(createdBody.entry.id, 1);
+  assert.equal(createdBody.entry.label, sampleVaultEntry.label);
+  assert.equal(createdBody.entry.secret, sampleVaultEntry.secret);
+  assert.equal(createdBody.entry.created_at, now);
+  assert.equal(createdBody.entry.updated_at, now);
+
+  // Verify the stored database value is encrypted and does not contain plaintext.
+  const stored = db.raw.prepare("SELECT secret_enc FROM vault_entries WHERE id = 1").get();
+  assert.match(stored.secret_enc, /^v1:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/);
+  assert.equal(stored.secret_enc.includes(sampleVaultEntry.secret), false);
+
+  const listed = await send(passwordsPath, withCookie(cookie));
+  assert.equal(listed.status, 200);
+  assert.deepEqual(await listed.json(), { entries: [createdBody.entry] });
+
+  t.mock.timers.setTime(now + 60_000);
+  const updatedPayload = { ...sampleVaultEntry, kind: "password", secret: "rotated_dummy_secret_987654" };
+  const updated = await send(`${passwordsPath}/1`, { ...jsonPost(cookie, updatedPayload), method: "PUT" });
+  assert.equal(updated.status, 200);
+  const updatedBody = await updated.json();
+  assert.equal(updatedBody.entry.kind, "password");
+  assert.equal(updatedBody.entry.secret, updatedPayload.secret);
+  assert.equal(updatedBody.entry.created_at, now);
+  assert.equal(updatedBody.entry.updated_at, now + 60_000);
+
+  const missingUpdate = await send(`${passwordsPath}/999`, { ...jsonPost(cookie, updatedPayload), method: "PUT" });
+  assert.equal(missingUpdate.status, 404);
+
+  const deleted = await send(`${passwordsPath}/1`, { method: "DELETE", headers: { Cookie: cookie, Origin: origin } });
+  assert.equal(deleted.status, 200);
+  assert.deepEqual(await deleted.json(), { deleted: 1 });
+
+  const missingDelete = await send(`${passwordsPath}/1`, { method: "DELETE", headers: { Cookie: cookie, Origin: origin } });
+  assert.equal(missingDelete.status, 404);
+
+  const after = await send(passwordsPath, withCookie(cookie));
+  assert.equal(after.status, 200);
+  assert.deepEqual(await after.json(), { entries: [] });
+  assert.deepEqual(assets, []);
+});
+
+test("passwords API validation rejects invalid fields, oversized strings and unknown keys", async t => {
+  const { send, login } = fixture({ AIRBNB_DB: vaultDb(t) });
+  const options = jsonPost(session(await login()), sampleVaultEntry);
+  const submit = body => send(passwordsPath, { ...options, body, duplex: "half" });
+  for (const change of [
+    { label: "" },
+    { label: "   " },
+    { label: "x".repeat(121) },
+    { kind: "token" },
+    { service: "x".repeat(121) },
+    { username: "x".repeat(161) },
+    { secret: "" },
+    { secret: "x".repeat(2049) },
+    { notes: "x".repeat(501) },
+    { extra: true },
+  ]) {
+    assert.equal((await submit(JSON.stringify({ ...sampleVaultEntry, ...change }))).status, 400);
+  }
+  assert.equal((await submit("{")).status, 400);
+  options.headers["Content-Type"] = "text/plain";
+  assert.equal((await submit(options.body)).status, 415);
+});
