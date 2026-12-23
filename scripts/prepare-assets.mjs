@@ -33,7 +33,9 @@ const designs = [
   // Point this at the newest design folder when the remodel changes; the page only shows the latest one.
   { source: "fitted", target: "remodel", title: "Tavros Planned Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"] },
   // The same remodel mirrored, with the bed and sofa on the other side of the room, so they can be compared.
-  { source: "flipped", target: "alternative", title: "Tavros Alternative Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"] }
+  { source: "flipped", target: "alternative", title: "Tavros Alternative Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"] },
+  // The planned remodel with the TV as the computer screen and the desk out in the room facing it.
+  { source: "tvdesk", target: "tv-desk", title: "Tavros Remodel With the TV as the Screen", renders: ["overview", "arrival", "desk_view", "from_desk"] }
 ];
 const documentName = "mavrommatis-compreg.pdf";
 const documentSource = resolve(dirname(resolve(reportPath)), "Mavrommatis.compreg.pdf");
