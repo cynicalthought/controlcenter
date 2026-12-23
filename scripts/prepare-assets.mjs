@@ -32,8 +32,8 @@ const designs = [
   { source: "current", target: "current", title: "Tavros As It Is Now", renders: ["overview", "arrival", "east_wall", "west_wall"] },
   // Point this at the newest design folder when the remodel changes; the page only shows the latest one.
   { source: "fitted", target: "remodel", title: "Tavros Planned Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"] },
-  // The same remodel with the piano and TV swapped, so they can be compared.
-  { source: "swapped", target: "alternative", title: "Tavros Alternative Remodel", renders: ["overview", "from_sofa", "from_bed", "tv_wall"] }
+  // The same remodel mirrored, with the bed and sofa on the other side of the room, so they can be compared.
+  { source: "flipped", target: "alternative", title: "Tavros Alternative Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"] }
 ];
 const documentName = "mavrommatis-compreg.pdf";
 const documentSource = resolve(dirname(resolve(reportPath)), "Mavrommatis.compreg.pdf");
@@ -87,7 +87,8 @@ await rm(new URL("saxon/apartment.html", assets), { force: true });
 await rm(new URL("saxon/flats/", assets), { recursive: true, force: true });
 // Superseded remodel concepts staged by earlier versions.
 for (const name of ["studio", "hotel"]) await rm(new URL(`tavros/${name}/`, assets), { recursive: true, force: true });
-for (const design of designs) await rm(new URL(`tavros/${design.target}/photos/`, assets), { recursive: true, force: true });
+// Each walkthrough folder is rebuilt from scratch, so pictures a design no longer uses are not left behind.
+for (const design of designs) await rm(new URL(`tavros/${design.target}/`, assets), { recursive: true, force: true });
 // The income ledger and tax-year summary were removed from the site.
 for (const name of ["income.html", "income.css", "income.js", "tax.html", "tax.css", "tax.js", "tax-data.js", "overview-money.js"]) {
   await rm(new URL(name, assets), { force: true });

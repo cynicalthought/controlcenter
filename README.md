@@ -36,7 +36,7 @@ npx wrangler d1 migrations apply controlcenter-airbnb --remote
 
 ## Tavros Apartment Remodel
 
-The Remodel page links to three 3D walkthroughs: the apartment as it is now, the latest planned remodel, and an alternative of that remodel with the piano and TV swapped. The prepare script stages the `current`, `fitted` and `swapped` exports from the apartment design folder alongside the report. When a newer design replaces `fitted`, change its `source` in the script. Both use the same viewer, kept in the `walkthrough` folder beside the designs, with the controls of the Saxon Drive walkthrough: photos, 3D, floor plan, gallery and room map. After changing a model, run `node walkthrough/build.mjs current --bake`, `remodel --bake` or `swapped --bake` there to rebuild it. The optional design folder argument defaults to `~/Documents/apartment-3d`. The assets stay behind site sign-in and out of Git.
+The Remodel page links to three 3D walkthroughs: the apartment as it is now, the latest planned remodel, and an alternative of that remodel with the bed and sofa on the other side of the room. The prepare script stages the `current`, `fitted` and `flipped` exports from the apartment design folder alongside the report. When a newer design replaces `fitted`, change its `source` in the script. Both use the same viewer, kept in the `walkthrough` folder beside the designs, with the controls of the Saxon Drive walkthrough: photos, 3D, floor plan, gallery and room map. After changing a model, run `node walkthrough/build.mjs current --bake`, `remodel --bake` or `flipped --bake` there to rebuild it. The optional design folder argument defaults to `~/Documents/apartment-3d`. The assets stay behind site sign-in and out of Git.
 
 ## Saxon Drive
 
