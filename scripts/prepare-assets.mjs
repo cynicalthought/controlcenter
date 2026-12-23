@@ -31,7 +31,9 @@ const designRoot = resolve(process.argv[3] ?? resolve(homedir(), "Documents", "a
 const designs = [
   { source: "current", target: "current", title: "Tavros As It Is Now", renders: ["overview", "arrival", "east_wall", "west_wall"] },
   // Point this at the newest design folder when the remodel changes; the page only shows the latest one.
-  { source: "fitted", target: "remodel", title: "Tavros Planned Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"] }
+  { source: "fitted", target: "remodel", title: "Tavros Planned Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"] },
+  // The same remodel with the piano and TV swapped, so they can be compared.
+  { source: "swapped", target: "alternative", title: "Tavros Alternative Remodel", renders: ["overview", "from_sofa", "from_bed", "tv_wall"] }
 ];
 const documentName = "mavrommatis-compreg.pdf";
 const documentSource = resolve(dirname(resolve(reportPath)), "Mavrommatis.compreg.pdf");
