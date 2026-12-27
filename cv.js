@@ -3,6 +3,28 @@
   const SUPPORTED_LANGS = new Set(['en', 'el']);
   const VIRTUAL_SHEET_WIDTH = 760;
 
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const ICONS = {
+    phone: '<path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.36 2.3.56 3.6.56a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.56 3.6a1 1 0 0 1-.24 1z" fill="currentColor" stroke="none"/>',
+    mail: '<rect x="2" y="4" width="20" height="16" rx="2" fill="currentColor" stroke="none"/><path d="m3 6 9 7 9-7" fill="none" stroke="#fff" stroke-width="2"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5.5v-6.5h-5V22H4a1 1 0 0 1-1-1z" fill="currentColor" stroke="none"/>',
+    linkedin: '<rect x="2" y="2" width="20" height="20" rx="3.5" fill="currentColor" stroke="none"/><circle cx="7.5" cy="7.5" r="1.4" fill="#fff" stroke="none"/><path d="M6.3 10.5h2.4V18H6.3zm4.5 0h2.3v1.1h.03c.32-.6 1.1-1.3 2.3-1.3 2.45 0 2.9 1.6 2.9 3.7V18H16v-3.5c0-.85-.02-1.95-1.2-1.95-1.2 0-1.38.94-1.38 1.9V18h-2.4z" fill="#fff" stroke="none"/>',
+    airbnb: '<path d="M12 2.6c-1.45 0-2.6 1.05-3.45 2.7L4.4 13.4c-.95 1.85-.45 4.2 1.25 5.35 1.5 1.02 3.4.82 4.8-.35.56-.47 1.07-1.08 1.55-1.8.48.72.99 1.33 1.55 1.8 1.4 1.17 3.3 1.37 4.8.35 1.7-1.15 2.2-3.5 1.25-5.35l-4.15-8.1C14.6 3.65 13.45 2.6 12 2.6Zm0 2.2c.5 0 1.05.5 1.65 1.65l4.1 8c.5 1 .25 2.2-.55 2.75-.7.48-1.6.35-2.3-.25-.55-.46-1.08-1.15-1.6-2.05.45-.92.7-1.85.7-2.65 0-1.3-.85-2.3-2-2.3s-2 1-2 2.3c0 .8.25 1.73.7 2.65-.52.9-1.05 1.59-1.6 2.05-.7.6-1.6.73-2.3.25-.8-.55-1.05-1.75-.55-2.75l4.1-8C10.95 5.3 11.5 4.8 12 4.8Z" fill="currentColor" stroke="none"/>',
+    globe: '<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 12h19M4.5 7.5h15M4.5 16.5h15" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    skype: '<circle cx="12" cy="12" r="9.5" fill="#5b6166" stroke="none"/><text x="12" y="16.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="13" fill="#fff">S</text>',
+    twitter: '<path d="M21 6.4c-.66.3-1.37.5-2.12.58a3.7 3.7 0 0 0 1.62-2.04 7.4 7.4 0 0 1-2.35.9 3.7 3.7 0 0 0-6.3 3.37A10.5 10.5 0 0 1 4.2 5.3a3.7 3.7 0 0 0 1.15 4.94 3.66 3.66 0 0 1-1.68-.46v.05a3.7 3.7 0 0 0 2.97 3.63 3.7 3.7 0 0 1-1.67.06 3.7 3.7 0 0 0 3.46 2.57A7.42 7.42 0 0 1 3 17.6a10.46 10.46 0 0 0 5.67 1.66c6.8 0 10.52-5.64 10.52-10.52v-.48A7.5 7.5 0 0 0 21 6.4Z" fill="#5b6166" stroke="none"/>',
+    facebook: '<path d="M14.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.25-1.5 1.55-1.5h1.65V3.6A22 22 0 0 0 15.3 3.5c-2.4 0-4 1.45-4 4.1v2.3H8.6V13h2.7v8z" fill="#5b6166" stroke="none"/>',
+    person: '<circle cx="12" cy="7.5" r="4.2" fill="#292e32" stroke="none"/><path d="M4.2 20.5c0-4.2 3.5-6.8 7.8-6.8s7.8 2.6 7.8 6.8z" fill="#292e32" stroke="none"/>',
+    checkGreen: '<rect x="2" y="2" width="20" height="20" rx="4" fill="#2e7d32" stroke="none"/><path d="m6.5 12.2 3.7 3.8 7.3-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  };
+
+  // Approximate skill bar fill levels matching the original PDFs
+  const SKILL_LEVELS = {
+    'finance-2026': [92, 90, 94, 92, 90, 86, 90],
+    'hospitality-el-2025': [86, 86, 94, 92, 74, 84, 86],
+    'insurance-el-2024': [94, 86, 90, 80, 94, 86, 90],
+  };
+
   const UI_COPY = {
     en: {
       pageTitle: 'CVs',
@@ -22,6 +44,8 @@
         hcmc: 'HCMC',
         experience: 'Experience',
       },
+      itTraits: ['Creative', 'Disciplined', 'Informed', 'Organized', 'Punctual'],
+      secRefLabels: ['Name:', 'Occupation:', 'Years Known:', 'Contact Number:', 'Address:'],
       roles: {
         'finance-2026': { title: 'Finance', meta: 'June 2026' },
         'general-short': { title: 'General · Short CV', meta: 'General' },
@@ -52,6 +76,8 @@
         hcmc: 'ΕΕΚ',
         experience: 'Εμπειρία',
       },
+      itTraits: ['Δημιουργικός', 'Πειθαρχημένος', 'Ενημερωμένος', 'Οργανωμένος', 'Συνεπής'],
+      secRefLabels: ['Όνομα:', 'Επάγγελμα:', 'Έτη γνωριμίας:', 'Τηλέφωνο:', 'Διεύθυνση:'],
       roles: {
         'finance-2026': { title: 'Χρηματοοικονομικά', meta: 'Ιούνιος 2026' },
         'general-short': { title: 'Γενικό · Σύντομο', meta: 'Γενικό' },
@@ -132,6 +158,15 @@
     return node;
   }
 
+  function makeIcon(name, className = 'cv-ico') {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', className);
+    svg.innerHTML = ICONS[name] || '';
+    return svg;
+  }
+
   function appendRichText(parent, text) {
     const tokenRe = /([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|https?:\/\/\S+|linkedin\.com\/\S+)/g;
     let last = 0;
@@ -155,9 +190,16 @@
       let text = block.text.trim();
       if (!text) continue;
 
-      const isInlineBullet = block.type === 'bullet' || text.startsWith('• ') || text.startsWith('➢ ');
+      const isArrowSub = text.startsWith('➢ ');
+      if (isArrowSub) {
+        currentList = null;
+        container.appendChild(el('p', 'cv-arrow-subhead', text.replace(/^➢\s+/, '')));
+        continue;
+      }
+
+      const isInlineBullet = block.type === 'bullet' || text.startsWith('• ');
       if (isInlineBullet) {
-        text = text.replace(/^[•➢]\s+/, '');
+        text = text.replace(/^•\s+/, '');
         if (!currentList) {
           currentList = el('ul', options.listClass || '');
           container.appendChild(currentList);
@@ -189,6 +231,177 @@
     }
   }
 
+  function renderSidebarWithRichCues(id, aside, sidebarBlocks) {
+    let section = '';
+    let inTechSkills = false;
+    let skillIdx = 0;
+    let contactIdx = 0;
+    let socialIdx = 0;
+    const levels = SKILL_LEVELS[id] || [];
+    let currentList = null;
+
+    const contactIconsFinance = ['phone', 'mail', 'linkedin', 'home'];
+    const contactIconsHosp = ['phone', 'mail', 'home', 'airbnb', 'globe'];
+    const socialIcons = ['skype', 'facebook'];
+
+    for (let i = 0; i < sidebarBlocks.length; i++) {
+      const b = sidebarBlocks[i];
+      const text = (b.text || '').trim();
+      if (!text) continue;
+
+      if (b.type === 'heading') {
+        currentList = null;
+        inTechSkills = false;
+        const norm = text.replace(/\s+/g, '').toUpperCase();
+        if (/CONTACT|ΕΠΑΦΗ|ΕΠΙΚΟΙΝΩΝΙΑ/.test(norm)) section = 'contact';
+        else if (/CERTIFICATION|ΠΙΣΤΟΠΟΙΗΣΗ/.test(norm)) section = 'cert';
+        else if (/SKILLS|ΔΕΞΙΟΤΗΤΕΣ/.test(norm)) section = 'skills';
+        else if (/INTERESTS|ΕΝΔΙΑΦΕΡΟΝΤΑ/.test(norm)) section = 'interests';
+        else if (/LANGUAGES|ΓΛΩΣΣΕΣ/.test(norm)) section = 'languages';
+        else if (/QUALIFICATION|ΠΡΟΣΟΝΤΑ/.test(norm)) section = 'qualifications';
+        else section = 'other';
+
+        aside.appendChild(el('h3', '', text));
+        continue;
+      }
+
+      // Kaggle | Certified logo badge in finance-2026
+      if (/^Kaggle\s*\|\s*Certified/i.test(text)) {
+        currentList = null;
+        const badge = el('div', 'cv-kaggle-badge');
+        badge.appendChild(el('span', 'cv-kaggle-word', 'Kaggle'));
+        badge.appendChild(el('span', 'cv-kaggle-sep', '|'));
+        badge.appendChild(el('span', 'cv-kaggle-cert', 'Certified'));
+        badge.appendChild(makeIcon('checkGreen', 'cv-ico cv-ico-check'));
+        aside.appendChild(badge);
+        continue;
+      }
+
+      // Technical Knowledge subhead triggers horizontal skill progress bars
+      if (/TECHNICAL KNOWLEDGE|ΤΕΧΝΙΚΕΣ ΓΝΩΣΕΙΣ/i.test(text)) {
+        currentList = null;
+        inTechSkills = true;
+        aside.appendChild(el('p', 'cv-arrow-subhead', text.replace(/^[•➢]\s+/, '')));
+        continue;
+      }
+
+      // Render skill progress bars
+      if (inTechSkills && b.type === 'paragraph') {
+        const pct = levels[skillIdx] ?? 85;
+        skillIdx++;
+        const row = el('div', 'cv-skill-bar-row');
+        row.appendChild(el('span', 'cv-skill-bar-label', text));
+        const track = el('div', 'cv-skill-bar-track');
+        const fill = el('div', 'cv-skill-bar-fill');
+        fill.style.width = `${pct}%`;
+        track.appendChild(fill);
+        row.appendChild(track);
+        aside.appendChild(row);
+        continue;
+      }
+
+      // Contact rows with crisp icons
+      if (section === 'contact' && b.type === 'paragraph') {
+        const iconList = id === 'finance-2026' ? contactIconsFinance : contactIconsHosp;
+        const iconName = iconList[contactIdx] || 'globe';
+        contactIdx++;
+        const row = el('div', 'cv-icon-row');
+        row.appendChild(makeIcon(iconName, 'cv-ico'));
+        const span = el('span');
+        appendRichText(span, text);
+        row.appendChild(span);
+        aside.appendChild(row);
+        continue;
+      }
+
+      // HCMC Certification items with green check badges in finance-2026
+      if (section === 'cert' && id === 'finance-2026' && b.type === 'paragraph' && /^\([αεae1]\d?\)|^[αεa]\d?[:)]/i.test(text)) {
+        const row = el('div', 'cv-cert-row');
+        const span = el('span', '', text);
+        row.appendChild(span);
+        row.appendChild(makeIcon('checkGreen', 'cv-ico cv-ico-check'));
+        aside.appendChild(row);
+        continue;
+      }
+
+      // Social handles at bottom of Interests in hospitality & insurance (Skype, Twitter, Facebook)
+      if (section === 'interests' && b.type === 'paragraph' && !text.startsWith('• ')) {
+        currentList = null;
+        if (socialIdx === 0) {
+          const row = el('div', 'cv-icon-row cv-social-row');
+          row.appendChild(makeIcon('skype', 'cv-ico'));
+          row.appendChild(el('span', '', text));
+          aside.appendChild(row);
+          // Twitter bird badge appears between Skype and Facebook in original PDFs
+          const tw = el('div', 'cv-icon-row cv-social-row');
+          tw.appendChild(makeIcon('twitter', 'cv-ico'));
+          aside.appendChild(tw);
+        } else {
+          const row = el('div', 'cv-icon-row cv-social-row');
+          row.appendChild(makeIcon(socialIcons[Math.min(socialIdx, socialIcons.length - 1)], 'cv-ico'));
+          row.appendChild(el('span', '', text));
+          aside.appendChild(row);
+        }
+        socialIdx++;
+        continue;
+      }
+
+      // Arrow subheading like "PROFESSIONAL" / "ΕΠΑΓΓΕΛΜΑΤΙΑΣ" / "ΠΙΣΤΟΠΟΙΗΣΕΙΣ"
+      if (b.type === 'bullet' && /^(PROFESSIONAL|ΕΠΑΓΓΕΛΜΑΤΙΑΣ|CERTIFICATIONS|ΠΙΣΤΟΠΟΙΗΣΕΙΣ)$/i.test(text.replace(/^[•➢]\s+/, ''))) {
+        currentList = null;
+        aside.appendChild(el('p', 'cv-arrow-subhead', text.replace(/^[•➢]\s+/, '')));
+        continue;
+      }
+
+      // Normal bullets / paragraphs
+      const isBullet = b.type === 'bullet' || text.startsWith('• ');
+      if (isBullet) {
+        if (!currentList) {
+          currentList = el('ul');
+          aside.appendChild(currentList);
+        }
+        const li = el('li');
+        appendRichText(li, text.replace(/^•\s+/, ''));
+        currentList.appendChild(li);
+      } else {
+        currentList = null;
+        const p = el('p');
+        appendRichText(p, text);
+        aside.appendChild(p);
+      }
+    }
+  }
+
+  function renderInsuranceReferences(container, refHeading, refBlocks) {
+    const banner = el('div', 'cv-ref-banner', refHeading.text);
+    container.appendChild(banner);
+
+    // Group the 4 references into a symmetrical 2x2 grid with person icons
+    // Split blocks into 4 clean cards by grouping evenly or detecting names
+    const texts = refBlocks.map(b => b.text.trim()).filter(Boolean);
+    const grid = el('div', 'cv-ref-grid');
+    // Build 4 cards from the blocks
+    const cardsData = [
+      texts.slice(0, 1).concat(texts.slice(2, 3)),
+      texts.slice(1, 2).concat(texts.slice(3, 5)),
+      texts.slice(5, 6).concat(texts.slice(8, 9)),
+      texts.slice(6, 8).concat(texts.slice(9)),
+    ];
+    for (const lines of cardsData) {
+      if (!lines.length) continue;
+      const card = el('div', 'cv-ref-card');
+      card.appendChild(makeIcon('person', 'cv-ref-person'));
+      for (let i = 0; i < lines.length; i++) {
+        const p = el('p', i === 0 ? 'cv-ref-name' : 'cv-ref-line');
+        appendRichText(p, lines[i]);
+        card.appendChild(p);
+      }
+      grid.appendChild(card);
+    }
+    container.appendChild(grid);
+  }
+
+  // 1, 3, 7. Two-column executive templates: finance-2026, hospitality-el-2025, insurance-el-2024
   function renderTwoColumnCV(id, blocks) {
     const sheet = el('div', `cv-sheet cv-theme-${id}`);
     const headerBlocks = blocks.filter(b => b.region === 'header');
@@ -218,13 +431,28 @@
     const cols = el('div', 'cv-two-col');
     const aside = el('aside', 'cv-sidebar');
     const main = el('div', 'cv-main');
-    appendBlocks(aside, sidebarBlocks);
-    appendBlocks(main, mainBlocks);
+
+    renderSidebarWithRichCues(id, aside, sidebarBlocks);
+
+    // For insurance-el-2024, render the REFERENCES section as the signature dark banner + 2x2 person-icon grid
+    if (id === 'insurance-el-2024') {
+      const refIdx = mainBlocks.findIndex(b => b.type === 'heading' && /REFERENCE|ΠΑΡΑΠΟΜΠΕΣ|ΣΥΣΤΑΣΕΙΣ/i.test(b.text));
+      if (refIdx >= 0) {
+        appendBlocks(main, mainBlocks.slice(0, refIdx));
+        renderInsuranceReferences(main, mainBlocks[refIdx], mainBlocks.slice(refIdx + 1));
+      } else {
+        appendBlocks(main, mainBlocks);
+      }
+    } else {
+      appendBlocks(main, mainBlocks);
+    }
+
     cols.append(aside, main);
     sheet.appendChild(cols);
     return sheet;
   }
 
+  // 2. General Short CV: Landscape 4-band color-coded infographic with LinkedIn logo
   function renderGeneralShortCV(blocks, copy) {
     const sheet = el('div', 'cv-sheet cv-theme-general-short');
     const sections = [];
@@ -253,11 +481,31 @@
     if (contactSec) {
       sheet.appendChild(makeBand('cv-band-contact', copy.bandTabs.contact, content => {
         content.appendChild(el('div', 'cv-band-head', contactSec.heading));
-        const body = el('div', 'cv-band-body cv-band-contact-grid');
+        const body = el('div', 'cv-band-body cv-band-contact-rows');
         for (const item of contactSec.items) {
-          const line = el('p', 'cv-band-line');
-          appendRichText(line, item.text);
-          body.appendChild(line);
+          const txt = item.text.trim();
+          if (/^e-mail$/i.test(txt)) continue;
+          const row = el('div', 'cv-band-contact-row');
+          if (/linkedin\.com/i.test(txt)) {
+            const parts = txt.split(/\s+(?=linkedin\.com)/i);
+            const emailCell = el('div', 'cv-band-cell');
+            appendRichText(emailCell, parts[0] || txt);
+            const liCell = el('div', 'cv-band-cell cv-linkedin-cell');
+            const badge = el('span', 'cv-linkedin-logo');
+            badge.appendChild(document.createTextNode('Linked'));
+            badge.appendChild(el('span', 'cv-linkedin-in', 'in'));
+            liCell.appendChild(badge);
+            if (parts[1]) {
+              const urlSpan = el('span', 'cv-link-text', parts[1]);
+              liCell.appendChild(urlSpan);
+            }
+            row.append(emailCell, liCell);
+          } else {
+            const cell = el('div', 'cv-band-cell cv-band-cell-wide');
+            appendRichText(cell, txt);
+            row.appendChild(cell);
+          }
+          body.appendChild(row);
         }
         content.appendChild(body);
       }));
@@ -307,6 +555,7 @@
     return sheet;
   }
 
+  // 4 & 6. Centered Cover-Page Formal CVs (real-estate-2021, sales-2018)
   function renderCenteredFormalCV(id, blocks) {
     const sheet = el('div', `cv-sheet cv-theme-${id}`);
     const bodyStart = blocks.findIndex(b => b.type === 'heading' && /^1\.\s/.test(b.text));
@@ -324,6 +573,18 @@
         cover.appendChild(el('p', 'cv-formal-role', txt));
       } else if (/^(Education|Εκπαίδευση):?$/i.test(txt)) {
         cover.appendChild(el('h4', 'cv-formal-edu-head', txt));
+      } else if (/^(Graduated|Αποφοίτησ)/i.test(txt)) {
+        // 3-column Education row matching original cover page
+        const m = /^((?:Graduated|Αποφοίτησ\S*)\s+\d{4})\s+(University of East London|Πανεπιστήμιο Ανατολικού Λονδίνου)\s+(.+)$/i.exec(txt);
+        if (m) {
+          const row = el('div', 'cv-formal-edu-grid');
+          row.appendChild(el('span', '', m[1]));
+          row.appendChild(el('span', '', m[2]));
+          row.appendChild(el('strong', '', m[3]));
+          cover.appendChild(row);
+        } else {
+          cover.appendChild(el('p', 'cv-formal-note', txt));
+        }
       } else {
         const p = el('p', idx <= 4 ? 'cv-formal-contact' : 'cv-formal-note');
         appendRichText(p, txt);
@@ -334,19 +595,41 @@
 
     if (restBlocks.length) {
       const body = el('div', 'cv-formal-body');
-      appendBlocks(body, restBlocks);
+      for (const b of restBlocks) {
+        const txt = (b.text || '').trim();
+        if (!txt) continue;
+        if (b.type === 'heading') {
+          body.appendChild(el('h3', '', txt));
+        } else if (/^(Extensive Knowledge|Good Knowledge|Εκτεταμένη γνώση|Καλή γνώση):/i.test(txt)) {
+          const colon = txt.indexOf(':');
+          const p = el('p');
+          p.appendChild(el('span', 'cv-underline-lead', txt.slice(0, colon + 1)));
+          appendRichText(p, txt.slice(colon + 1));
+          body.appendChild(p);
+        } else {
+          const p = el('p');
+          appendRichText(p, txt);
+          body.appendChild(p);
+        }
+      }
       sheet.appendChild(body);
     }
     return sheet;
   }
 
-  function renderSecurityCV(blocks) {
+  // 5. Security 2020: Stacked right-aligned header, underlined title, italic lines, 3-col warm peach table
+  function renderSecurityCV(blocks, copy) {
     const sheet = el('div', 'cv-sheet cv-theme-security-2020');
     if (blocks.length > 0) {
       const header = el('div', 'cv-sec-header');
-      const p = el('p');
-      appendRichText(p, blocks[0].text);
-      header.appendChild(p);
+      // Split single-line contact block into the 4 clean right-aligned lines from the original
+      const raw = blocks[0].text.trim();
+      const parts = raw.split(/\s+(?=\d{1,3}\s+[A-ZΑ-Ω]|\+?\d{9,}|[A-Za-z0-9._%+-]+@)/);
+      for (const line of parts) {
+        const p = el('p');
+        appendRichText(p, line);
+        header.appendChild(p);
+      }
       sheet.appendChild(header);
     }
     if (blocks.length > 1) {
@@ -358,25 +641,76 @@
     const refBlocks = refIdx >= 0 ? rest.slice(refIdx) : [];
 
     const mainWrap = el('div', 'cv-sec-sections');
-    appendBlocks(mainWrap, mainBlocks, { headingClass: 'cv-sec-heading', paraClass: 'cv-sec-detail' });
+    for (const b of mainBlocks) {
+      const txt = (b.text || '').trim();
+      if (!txt) continue;
+      if (b.type === 'heading') {
+        mainWrap.appendChild(el('h3', 'cv-sec-heading', txt));
+      } else {
+        // Split numbered licenses (1) ... 2) ...) or multi-venue lines cleanly
+        const numbered = txt.split(/\s+(?=[1-4]\)\s)/);
+        if (numbered.length > 1) {
+          for (const item of numbered) {
+            mainWrap.appendChild(el('p', 'cv-sec-detail', item));
+          }
+        } else {
+          const venues = txt.split(/(?<=\))\s+(?=[A-ZΑ-Ω])/);
+          for (const v of venues) {
+            mainWrap.appendChild(el('p', 'cv-sec-detail', v));
+          }
+        }
+      }
+    }
     sheet.appendChild(mainWrap);
 
     if (refBlocks.length) {
       const refWrap = el('div', 'cv-sec-refs');
       refWrap.appendChild(el('h3', 'cv-sec-heading', refBlocks[0].text));
-      const box = el('div', 'cv-peach-table');
-      for (const b of refBlocks.slice(1)) {
-        const row = el('div', 'cv-peach-row');
-        appendRichText(row, b.text);
-        box.appendChild(row);
+      const joined = refBlocks.slice(1).map(b => b.text.trim()).join(' ');
+
+      // Parse into the authentic 3-column warm peach table if both references are present
+      const table = el('table', 'cv-peach-table');
+      const tbody = el('tbody');
+      const labels = copy.secRefLabels;
+      const mName = /(?:Name|Όνομα):\s*([^\s:]+\s+[^\s:]+)\s+([^\s:]+\s+[^\s:]+)/i.exec(joined);
+      const mOcc = /(?:Occupation|Επάγγελμα):\s*(.+?)\s+(Restaurant Manager|Διευθυντής Εστιατορίου)/i.exec(joined);
+      const mYrs = /(?:Years Known|Έτη γνωριμίας):\s*(\d+\+)\s+(\d+\+)/i.exec(joined);
+      const mTel = /(?:Contact Number|Τηλέφωνο):\s*(\d+)\s+(\d+)/i.exec(joined);
+      const mAddr = /(?:Address|Διεύθυνση):\s*(.+?[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\s+(.+)$/i.exec(joined);
+
+      if (mName && mOcc && mYrs && mTel && mAddr) {
+        const rows = [
+          [labels[0], mName[1], mName[2], true],
+          [labels[1], mOcc[1], mOcc[2], false],
+          [labels[2], mYrs[1], mYrs[2], false],
+          [labels[3], mTel[1], mTel[2], false],
+          [labels[4], mAddr[1], mAddr[2], false],
+        ];
+        for (const [label, col1, col2, isBold] of rows) {
+          const tr = el('tr');
+          tr.appendChild(el('th', '', label));
+          tr.appendChild(el('td', isBold ? 'cv-peach-bold' : '', col1));
+          tr.appendChild(el('td', isBold ? 'cv-peach-bold' : '', col2));
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        refWrap.appendChild(table);
+      } else {
+        const box = el('div', 'cv-peach-fallback');
+        for (const b of refBlocks.slice(1)) {
+          const row = el('div', 'cv-peach-row');
+          appendRichText(row, b.text);
+          box.appendChild(row);
+        }
+        refWrap.appendChild(box);
       }
-      refWrap.appendChild(box);
       sheet.appendChild(refWrap);
     }
     return sheet;
   }
 
-  function renderItSalesCV(blocks) {
+  // 8. IT Sales: Lavender paper + crimson maroon header + 2-col personal details + crimson checkbox lists + right traits sidebar
+  function renderItSalesCV(blocks, copy) {
     const sheet = el('div', 'cv-sheet cv-theme-it-sales');
     const header = el('div', 'cv-it-header');
     let startIdx = 0;
@@ -398,22 +732,112 @@
     const body = el('div', 'cv-it-body');
     if (blocks[startIdx] && blocks[startIdx].type === 'paragraph') {
       const meta = el('div', 'cv-it-meta');
-      appendRichText(meta, blocks[startIdx].text);
+      const raw = blocks[startIdx].text.trim();
+      // Split into clean bold-label key/value cells matching page 1 of it-sales.pdf
+      const segs = raw.split(/\s+(?=(?:Date of Birth|Nationality|Home Number|Mobile|Email|Full Driving|Ημερομηνία|Εθνικότητα|Σταθερό|Κινητό|Άδεια):?)/i);
+      const grid = el('div', 'cv-it-meta-grid');
+      let noteText = '';
+      for (const seg of segs) {
+        if (/Full Driving|Άδεια οδήγησης/i.test(seg)) {
+          noteText = seg;
+        } else {
+          const colon = seg.indexOf(':');
+          const cell = el('div', 'cv-it-meta-cell');
+          if (colon > 0) {
+            cell.appendChild(el('strong', '', seg.slice(0, colon + 1) + ' '));
+            appendRichText(cell, seg.slice(colon + 1).trim());
+          } else {
+            appendRichText(cell, seg);
+          }
+          grid.appendChild(cell);
+        }
+      }
+      meta.appendChild(grid);
+      if (noteText) meta.appendChild(el('p', 'cv-it-license-note', noteText));
       body.appendChild(meta);
       startIdx++;
     }
-    appendBlocks(body, blocks.slice(startIdx), { boldYearPrefix: true });
+
+    const rest = blocks.slice(startIdx);
+    const famIdx = rest.findIndex(b => b.type === 'heading' && /familiar with|εξοικειωμένος/i.test(b.text));
+    const upperBlocks = famIdx >= 0 ? rest.slice(0, famIdx) : rest;
+    const lowerBlocks = famIdx >= 0 ? rest.slice(famIdx) : [];
+
+    appendBlocks(body, upperBlocks, { boldYearPrefix: true });
+
+    if (lowerBlocks.length) {
+      const lowerGrid = el('div', 'cv-it-lower-grid');
+      const lowerMain = el('div', 'cv-it-lower-main');
+      let currentList = null;
+      let inSubList = false;
+
+      for (const b of lowerBlocks) {
+        const txt = (b.text || '').trim();
+        if (!txt) continue;
+        if (b.type === 'heading') {
+          currentList = null;
+          const isSub = /^(Software|Hardware|Λογισμικό|Υλικό)$/i.test(txt);
+          inSubList = isSub || /Interests|Hobbies|Ενδιαφέροντα/i.test(txt);
+          lowerMain.appendChild(el('h3', isSub ? 'cv-it-subhead' : '', txt));
+        } else if (inSubList && (b.type === 'bullet' || b.type === 'paragraph') && !/Mr\.|Κ\.|@/.test(txt)) {
+          if (!currentList) {
+            currentList = el('ul', 'cv-it-checkbox-list');
+            lowerMain.appendChild(currentList);
+          }
+          const li = el('li');
+          appendRichText(li, txt.replace(/^[•❏]\s+/, ''));
+          currentList.appendChild(li);
+        } else {
+          currentList = null;
+          const p = el('p', 'cv-it-ref-line');
+          appendRichText(p, txt);
+          lowerMain.appendChild(p);
+        }
+      }
+
+      const traitsRail = el('aside', 'cv-it-traits');
+      for (const trait of copy.itTraits) {
+        traitsRail.appendChild(el('span', 'cv-it-trait', trait));
+      }
+
+      lowerGrid.append(lowerMain, traitsRail);
+      body.appendChild(lowerGrid);
+    }
+
     sheet.appendChild(body);
     return sheet;
   }
 
+  // 9. Office Administration 2018: Classic serif title, bold-italic underlined sections, bold-italic year leads
   function renderOfficeAdminCV(blocks) {
     const sheet = el('div', 'cv-sheet cv-theme-office-administration-2018');
     if (blocks.length > 0) {
       sheet.appendChild(el('h3', 'cv-office-title', blocks[0].text));
     }
     const body = el('div', 'cv-office-body');
-    appendBlocks(body, blocks.slice(1));
+    let currentList = null;
+    for (const b of blocks.slice(1)) {
+      const txt = (b.text || '').trim();
+      if (!txt) continue;
+      if (b.type === 'heading') {
+        currentList = null;
+        body.appendChild(el('h3', '', txt));
+      } else {
+        if (!currentList) {
+          currentList = el('ul');
+          body.appendChild(currentList);
+        }
+        const li = el('li');
+        const m = /^(\d+\s+(?:Years?|Έτη|Έτος))\s+(.+)$/i.exec(txt);
+        if (m) {
+          li.appendChild(el('strong', 'cv-office-lead', m[1] + ' '));
+          appendRichText(li, m[2]);
+        } else {
+          appendRichText(li, txt);
+        }
+        currentList.appendChild(li);
+      }
+    }
     sheet.appendChild(body);
     return sheet;
   }
@@ -424,8 +848,8 @@
     }
     if (id === 'general-short') return renderGeneralShortCV(blocks, copy);
     if (id === 'real-estate-2021' || id === 'sales-2018') return renderCenteredFormalCV(id, blocks);
-    if (id === 'security-2020') return renderSecurityCV(blocks);
-    if (id === 'it-sales') return renderItSalesCV(blocks);
+    if (id === 'security-2020') return renderSecurityCV(blocks, copy);
+    if (id === 'it-sales') return renderItSalesCV(blocks, copy);
     if (id === 'office-administration-2018') return renderOfficeAdminCV(blocks);
     const sheet = el('div', 'cv-sheet');
     appendBlocks(sheet, blocks);
@@ -447,9 +871,7 @@
     if (!readerDialog || !documentsData) return;
     activeReaderId = id;
     renderReader();
-    if (!readerDialog.open) {
-      readerDialog.showModal();
-    }
+    if (!readerDialog.open) readerDialog.showModal();
     readerStage.scrollTop = 0;
   }
 
@@ -478,8 +900,7 @@
     if (!activeReaderId) return;
     const idx = cardIds.indexOf(activeReaderId);
     if (idx < 0) return;
-    const nextIdx = (idx + delta + cardIds.length) % cardIds.length;
-    openReader(cardIds[nextIdx]);
+    openReader(cardIds[(idx + delta + cardIds.length) % cardIds.length]);
   }
 
   function applyLanguage(lang) {
@@ -542,9 +963,7 @@
     }
 
     updatePreviewScales();
-    if (readerDialog?.open && activeReaderId) {
-      renderReader();
-    }
+    if (readerDialog?.open && activeReaderId) renderReader();
   }
 
   for (const card of cards) {
@@ -596,9 +1015,7 @@
       applyLanguage(currentLang);
 
       const hashId = window.location.hash.replace(/^#cv-/, '');
-      if (cardIds.includes(hashId)) {
-        openReader(hashId);
-      }
+      if (cardIds.includes(hashId)) openReader(hashId);
     } catch (_err) {
       hasLoadError = true;
       applyLanguage(currentLang);

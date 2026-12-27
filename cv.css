@@ -465,6 +465,150 @@
   margin-top: 0;
 }
 
+/* Original sidebar icons, Kaggle badge, green checks, skill bars, and social icons */
+.cv-ico {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+  color: #292e32;
+}
+
+.cv-ico-check {
+  width: .95rem;
+  height: .95rem;
+  vertical-align: -2px;
+  margin-left: .25rem;
+}
+
+.cv-icon-row {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin-bottom: .45rem;
+  line-height: 1.38;
+}
+
+.cv-social-row {
+  margin-top: .45rem;
+  color: #4b5257;
+}
+
+.cv-cert-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .35rem;
+  margin-bottom: .45rem;
+  font-style: italic;
+}
+
+.cv-kaggle-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  margin: 1.15rem 0 .5rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.cv-kaggle-word {
+  color: #20beff;
+  font-weight: 800;
+}
+
+.cv-kaggle-sep {
+  color: #8b949b;
+  font-weight: 400;
+}
+
+.cv-kaggle-cert {
+  color: #161a1d;
+}
+
+.cv-arrow-subhead {
+  margin: .75rem 0 .45rem;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #1f2428;
+}
+
+.cv-arrow-subhead::before {
+  content: "➢ ";
+  color: #292e32;
+}
+
+.cv-skill-bar-row {
+  margin-bottom: .55rem;
+}
+
+.cv-skill-bar-label {
+  display: block;
+  font-size: .82rem;
+  color: #292e32;
+  margin-bottom: .22rem;
+}
+
+.cv-skill-bar-track {
+  width: 100%;
+  height: 7px;
+  background: #e1e4e7;
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.cv-skill-bar-fill {
+  height: 100%;
+  background: #292e32;
+}
+
+/* Insurance dark REFERENCES banner & 2x2 person-icon cards */
+.cv-ref-banner {
+  margin: 1.4rem 0 1rem;
+  padding: .38rem .75rem;
+  background: #292e32;
+  color: #ffffff;
+  text-align: center;
+  font-size: .92rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.cv-ref-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
+}
+
+.cv-ref-card {
+  text-align: center;
+  font-size: .82rem;
+  line-height: 1.42;
+}
+
+.cv-ref-person {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0 auto .35rem;
+  display: block;
+}
+
+.cv-ref-name {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: #161a1d;
+  margin-bottom: .2rem;
+}
+
+.cv-ref-line {
+  margin-bottom: .15rem;
+  color: #343b40;
+}
+
 /* =========================================================
    2. General · Short CV (4-Band Color-Coded Infographic)
    ========================================================= */
@@ -524,15 +668,52 @@
   line-height: 1.5;
 }
 
-.cv-band-contact-grid {
+.cv-band-contact-rows {
+  display: grid;
+  gap: .35rem;
+}
+
+.cv-band-contact-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .35rem 1.25rem;
+  gap: .75rem;
+  align-items: center;
   text-align: center;
 }
 
-.cv-band-line {
-  margin: 0;
+.cv-band-cell-wide {
+  grid-column: 1 / -1;
+}
+
+.cv-linkedin-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+
+.cv-linkedin-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: .12rem;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 800;
+  font-size: .92rem;
+  color: #0a66c2;
+  letter-spacing: -.02em;
+}
+
+.cv-linkedin-in {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 .22rem;
+  border-radius: 3px;
+  background: #0a66c2;
+  color: #ffffff;
+  font-size: .82rem;
+  line-height: 1.25;
 }
 
 .cv-band-contact .cv-band-head {
@@ -641,6 +822,22 @@
   font-size: .95rem;
 }
 
+.cv-formal-edu-grid {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: .5rem 1.4rem;
+  text-align: left;
+  max-width: 40rem;
+  margin: .65rem auto .85rem;
+  font-size: .94rem;
+}
+
+.cv-underline-lead {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 600;
+}
+
 .cv-formal-year {
   margin: 1.25rem 0 0;
   text-align: right;
@@ -714,12 +911,41 @@
 }
 
 .cv-peach-table {
+  width: 100%;
   margin-top: .65rem;
+  border-collapse: collapse;
   border-top: 1.5px solid #f4b083;
   border-bottom: 1.5px solid #f4b083;
+  font-size: .88rem;
+  font-style: italic;
 }
 
-.cv-peach-row {
+.cv-peach-table th,
+.cv-peach-table td {
+  padding: .45rem .65rem;
+  text-align: center;
+  border-bottom: 1px solid #f4b083;
+}
+
+.cv-peach-table th {
+  font-weight: 600;
+  width: 24%;
+}
+
+.cv-peach-table td.cv-peach-bold {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.cv-peach-table tr:nth-child(even) {
+  background: #fbe4d5;
+}
+
+.cv-peach-table tr:nth-child(odd) {
+  background: #ffffff;
+}
+
+.cv-peach-fallback .cv-peach-row {
   padding: .55rem .85rem;
   font-style: italic;
   font-size: .9rem;
@@ -727,12 +953,8 @@
   background: #ffffff;
 }
 
-.cv-peach-row:nth-child(even) {
+.cv-peach-fallback .cv-peach-row:nth-child(even) {
   background: #fbe4d5;
-}
-
-.cv-peach-row:last-child {
-  border-bottom: 0;
 }
 
 /* =========================================================
@@ -778,9 +1000,62 @@
 .cv-it-meta {
   padding: .65rem .85rem;
   margin-bottom: 1.1rem;
-  background: rgba(255, 255, 255, .45);
+  background: rgba(255, 255, 255, .42);
   border-radius: 4px;
-  font-size: .86rem;
+  font-size: .85rem;
+}
+
+.cv-it-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .3rem 1.25rem;
+}
+
+.cv-it-license-note {
+  margin: .55rem 0 0;
+  font-style: italic;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cv-it-lower-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.cv-it-subhead {
+  font-family: Verdana, Geneva, Tahoma, sans-serif !important;
+  font-size: 1.02rem !important;
+  color: #111111 !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cv-it-checkbox-list {
+  list-style: none !important;
+  padding-left: .9rem !important;
+}
+
+.cv-it-checkbox-list li::before {
+  content: "❏ ";
+  color: #800000;
+  margin-right: .25rem;
+}
+
+.cv-it-traits {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding-top: 2.2rem;
+  font-size: .78rem;
+  font-weight: 700;
+  color: #800000;
+}
+
+.cv-it-ref-line {
+  padding-left: 1.2rem;
 }
 
 .cv-theme-it-sales h3 {
@@ -838,6 +1113,11 @@
 .cv-office-body li::before {
   content: "-";
   margin-right: .25rem;
+  font-weight: 700;
+}
+
+.cv-office-lead {
+  font-style: italic;
   font-weight: 700;
 }
 
