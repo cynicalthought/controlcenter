@@ -238,9 +238,10 @@
 /* =========================================================
    Full-Size Document Reader Modal
    ========================================================= */
-.cv-reader-dialog {
-  width: min(980px, calc(100% - 2rem));
-  max-height: calc(100svh - 2.5rem);
+dialog.cv-reader-dialog {
+  width: min(1140px, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100svh - 2rem);
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 18px;
@@ -303,7 +304,8 @@
 .cv-reader-stage {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: clamp(1.1rem, 3vw, 2.25rem);
+  overflow-x: auto;
+  padding: clamp(1.1rem, 2.5vw, 2rem);
   background: #dce0da;
 }
 
@@ -324,19 +326,22 @@
 }
 
 .cv-reader-stage .cv-page-a4 {
-  min-height: 1040px;
+  width: min(100%, 794px);
+  min-height: 1123px;
   padding: 2.5rem 2.75rem;
 }
 
 .cv-reader-stage .cv-page-letter {
+  width: min(100%, 816px);
   max-width: 816px;
-  min-height: 1020px;
+  min-height: 1056px;
   padding: 2.75rem 3.25rem;
 }
 
 .cv-reader-stage .cv-page-landscape {
-  max-width: 920px;
-  min-height: 680px;
+  width: min(100%, 1056px);
+  max-width: 1056px;
+  min-height: 816px;
   padding: 1.5rem 1.75rem;
 }
 
@@ -460,6 +465,11 @@
   color: #0563c1;
   text-decoration: underline;
   text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.cv-link-text:hover {
+  opacity: .78;
 }
 
 /* =========================================================

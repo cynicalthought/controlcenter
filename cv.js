@@ -158,15 +158,34 @@
     return svg;
   }
 
+  function makeLink(rawText) {
+    // Strip trailing punctuation like ), ., , or ; that isn't part of the URL
+    const clean = rawText.replace(/[),.;]+$/, '');
+    const trailing = rawText.slice(clean.length);
+    const a = document.createElement('a');
+    a.className = 'cv-link-text';
+    a.textContent = clean;
+    if (clean.includes('@') && !/^https?:\/\//i.test(clean)) {
+      a.href = `mailto:${clean}`;
+    } else {
+      a.href = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    return { a, trailing };
+  }
+
   function appendRichText(parent, text) {
-    const tokenRe = /([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|https?:\/\/\S+|linkedin\.com\/\S+)/g;
+    const tokenRe = /([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|https?:\/\/[^\s|]+|(?:www\.|linkedin\.com\/)[^\s|]+)/g;
     let last = 0;
     let match;
     while ((match = tokenRe.exec(text)) !== null) {
       if (match.index > last) {
         parent.appendChild(document.createTextNode(text.slice(last, match.index)));
       }
-      parent.appendChild(el('span', 'cv-link-text', match[0]));
+      const { a, trailing } = makeLink(match[0]);
+      parent.appendChild(a);
+      if (trailing) parent.appendChild(document.createTextNode(trailing));
       last = match.index + match[0].length;
     }
     if (last < text.length) {
@@ -533,7 +552,7 @@
             badge.appendChild(document.createTextNode('Linked'));
             badge.appendChild(el('span', 'cv-linkedin-in', 'in'));
             liCell.appendChild(badge);
-            if (parts[1]) liCell.appendChild(el('span', 'cv-link-text', parts[1]));
+            if (parts[1]) appendRichText(liCell, parts[1]);
             row.append(emailCell, liCell);
           } else {
             const cell = el('div', 'cv-band-cell cv-band-cell-wide');
