@@ -21,7 +21,7 @@ if (!reportData) throw new Error("The Airbnb report must contain its report-data
 JSON.parse(reportData);
 
 const files = [
-  "index.html", "cv.html", "cv.css", "styles.css", "app.js", "mark.svg", "lake.webp",
+  "index.html", "cv.html", "cv.css", "cv.js", "styles.css", "app.js", "mark.svg", "lake.webp",
   "airbnb.js", "overview-airbnb.js", "report.css", "report.js",
   "tavros.html", "tavros.css", "title.css",
   "passwords.html", "passwords.css", "passwords.js"
@@ -33,6 +33,19 @@ if (!cvNames.length || new Set(cvNames).size !== cvNames.length) {
 }
 const cvSource = resolve(dirname(resolve(reportPath)), "cvs");
 const cvDirectory = new URL("cv-files/", assets);
+const cvDataName = "cv-documents.json";
+const cvDocuments = JSON.parse(await readFile(resolve(cvSource, cvDataName), "utf8"));
+const cvText = Object.fromEntries(cvNames.map(name => {
+  const id = name.slice(0, -4);
+  const blocks = cvDocuments?.[id];
+  if (!Array.isArray(blocks) || !blocks.length || blocks.some(block =>
+    !block || !["heading", "paragraph", "bullet"].includes(block.type) ||
+    typeof block.text !== "string" || !block.text.trim()
+  )) {
+    throw new Error(`Missing or invalid HTML text for CV: ${id}`);
+  }
+  return [id, blocks.map(({ type, text }) => ({ type, text }))];
+}));
 const cvPdfs = await Promise.all(cvNames.map(async name => {
   const contents = await readFile(resolve(cvSource, name));
   if (!contents.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
@@ -72,7 +85,7 @@ const saxonViews = (await readdir(resolve(saxonRoot, "views"))).filter(name => n
 if (!saxonPhotos.length || saxonPhotos.join() !== saxonViews.join()) {
   throw new Error("Saxon Drive needs matching thumbnail and photograph files.");
 }
-const allowedPaths = new Set(["cv-files", ...cvNames.map(name => `cv-files/${name}`), ...files, ...logoFiles, "logos", "airbnb-report.html", "airbnb-data.json", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
+const allowedPaths = new Set(["cv-files", cvDataName, ...cvNames.map(name => `cv-files/${name}`), ...files, ...logoFiles, "logos", "airbnb-report.html", "airbnb-data.json", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
 for (const design of designs) {
   const dir = `tavros/${design.target}`;
   allowedPaths.add(dir);
@@ -120,6 +133,7 @@ for (const name of ["income.html", "income.css", "income.js", "tax.html", "tax.c
 await rm(cvDirectory, { recursive: true, force: true });
 await checkStage(assets);
 await mkdir(cvDirectory, { mode: 0o700 });
+await writeFile(new URL(cvDataName, assets), JSON.stringify(cvText), { mode: 0o600 });
 await Promise.all(cvPdfs.map(({ name, contents }) =>
   writeFile(new URL(name, cvDirectory), contents, { mode: 0o600 })
 ));

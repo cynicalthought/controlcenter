@@ -27,7 +27,11 @@ On the first deployment, pass `--secrets-file` with a private JSON file outside 
 
 ## CV library
 
-The links in `cv.html` define which PDFs are published. Keep PDFs with those filenames in the private `cvs` folder next to the Airbnb report. To add or replace a CV, update its PDF there and update the card if the label or filename changes. Preparation verifies and stages only the linked PDFs. They stay behind site sign-in and out of Git.
+The links in `cv.html` define which CVs are published. Keep the original PDFs and their `cv-documents.json` text in the private `cvs` folder next to the Airbnb report. Edit the text there for HTML-only corrections, or regenerate it after replacing a PDF and review the reflow before deploying. Preparation stages only the linked documents. Both the text and PDFs stay behind sign-in and out of Git.
+
+```sh
+uv run --no-project --with pymupdf python scripts/convert-cvs.py "/path/to/private/cvs"
+```
 
 ## Editing Airbnb amounts
 
