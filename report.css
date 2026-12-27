@@ -99,6 +99,7 @@ summary { cursor: pointer; font-weight: 700; }
     grid-column: 1 / -1;
     grid-row: 2;
     justify-content: space-between;
+    flex-wrap: wrap;
     width: 100%;
     height: auto;
     gap: .25rem .7rem;

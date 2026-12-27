@@ -21,11 +21,33 @@ if (!reportData) throw new Error("The Airbnb report must contain its report-data
 JSON.parse(reportData);
 
 const files = [
-  "index.html", "styles.css", "app.js", "mark.svg", "lake.webp",
+  "index.html", "cv.html", "cv.css", "styles.css", "app.js", "mark.svg", "lake.webp",
   "airbnb.js", "overview-airbnb.js", "report.css", "report.js",
   "tavros.html", "tavros.css", "title.css",
   "passwords.html", "passwords.css", "passwords.js"
 ];
+const cvPage = await readFile(new URL("cv.html", site), "utf8");
+const cvNames = [...cvPage.matchAll(/href="\/cv-files\/([a-z0-9-]+\.pdf)"/g)].map(match => match[1]);
+if (!cvNames.length || new Set(cvNames).size !== cvNames.length) {
+  throw new Error("The CV page needs a distinct PDF for each version.");
+}
+const cvSource = resolve(dirname(resolve(reportPath)), "cvs");
+const cvDirectory = new URL("cv-files/", assets);
+const cvPdfs = await Promise.all(cvNames.map(async name => {
+  const contents = await readFile(resolve(cvSource, name));
+  if (!contents.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
+    throw new Error(`Invalid CV PDF: ${name}`);
+  }
+  return { name, contents };
+}));
+async function privatePage(source, destination) {
+  const html = await readFile(source, "utf8");
+  const marker = '<a href="/passwords.html">Passwords</a>';
+  if (!html.includes(marker)) throw new Error("Private page is missing its navigation: " + source);
+  const updated = html.includes('href="/cv.html"') ? html :
+    html.replace(marker, marker + '\n        <a href="/cv.html">CVs</a>');
+  await writeFile(destination, updated, { mode: 0o600 });
+}
 const logoFiles = ["logos/claude.svg", "logos/codex.svg", "logos/antigravity.svg", "logos/cursor.svg"];
 const designRoot = resolve(process.argv[3] ?? resolve(homedir(), "Documents", "apartment-3d"));
 const designs = [
@@ -50,7 +72,7 @@ const saxonViews = (await readdir(resolve(saxonRoot, "views"))).filter(name => n
 if (!saxonPhotos.length || saxonPhotos.join() !== saxonViews.join()) {
   throw new Error("Saxon Drive needs matching thumbnail and photograph files.");
 }
-const allowedPaths = new Set([...files, ...logoFiles, "logos", "airbnb-report.html", "airbnb-data.json", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
+const allowedPaths = new Set(["cv-files", ...cvNames.map(name => `cv-files/${name}`), ...files, ...logoFiles, "logos", "airbnb-report.html", "airbnb-data.json", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
 for (const design of designs) {
   const dir = `tavros/${design.target}`;
   allowedPaths.add(dir);
@@ -72,7 +94,7 @@ for (const name of saxonPhotos) {
   allowedPaths.add(`saxon/thumbs/${name}`);
   allowedPaths.add(`saxon/views/${name}`);
 }
-const saxonDirectories = new Set(["tavros", "logos", "saxon", "saxon/renders", "saxon/thumbs", "saxon/views", ...designs.flatMap(design => [`tavros/${design.target}`, `tavros/${design.target}/photos`])]);
+const saxonDirectories = new Set(["cv-files", "tavros", "logos", "saxon", "saxon/renders", "saxon/thumbs", "saxon/views", ...designs.flatMap(design => [`tavros/${design.target}`, `tavros/${design.target}/photos`])]);
 async function checkStage(directory, prefix = "") {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const name = `${prefix}${entry.name}`;
@@ -95,14 +117,19 @@ for (const design of designs) await rm(new URL(`tavros/${design.target}/`, asset
 for (const name of ["income.html", "income.css", "income.js", "tax.html", "tax.css", "tax.js", "tax-data.js", "overview-money.js"]) {
   await rm(new URL(name, assets), { force: true });
 }
+await rm(cvDirectory, { recursive: true, force: true });
 await checkStage(assets);
+await mkdir(cvDirectory, { mode: 0o700 });
+await Promise.all(cvPdfs.map(({ name, contents }) =>
+  writeFile(new URL(name, cvDirectory), contents, { mode: 0o600 })
+));
 await mkdir(fileURLToPath(new URL("logos/", assets)), { recursive: true, mode: 0o700 });
 await Promise.all([
   ...files.map(file => copyFile(new URL(file, site), new URL(file, assets))),
   ...logoFiles.map(file => copyFile(new URL(file, site), new URL(file, assets))),
   copyFile(documentSource, new URL(documentName, assets)),
-  copyFile(titleSource, new URL(titleName, assets)),
-  copyFile(resolve(saxonRoot, saxonName), new URL(saxonName, assets)),
+  privatePage(titleSource, new URL(titleName, assets)),
+  privatePage(resolve(saxonRoot, saxonName), new URL(saxonName, assets)),
   copyFile(resolve(saxonRoot, saxonStyle), new URL(saxonStyle, assets))
 ]);
 {
@@ -110,7 +137,7 @@ await Promise.all([
   await mkdir(new URL("renders/", dir), { recursive: true, mode: 0o700 });
   await mkdir(new URL("thumbs/", dir), { recursive: true, mode: 0o700 });
   await mkdir(new URL("views/", dir), { recursive: true, mode: 0o700 });
-  await copyFile(resolve(saxonRoot, "photos.html"), new URL("photos.html", dir));
+  await privatePage(resolve(saxonRoot, "photos.html"), new URL("photos.html", dir));
   await copyFile(resolve(saxonRoot, "catalog.json"), new URL("catalog.json", dir));
   await Promise.all([
     ...saxonRenders.map(name => copyFile(resolve(saxonRoot, "renders", `${name}.jpg`), new URL(`renders/${name}.jpg`, dir))),
@@ -142,6 +169,7 @@ const reportHeader = `<header class="report-header">
       <a href="/tavros.html">Remodel</a>
       <a href="/saxon.html">Saxon</a>
       <a href="/passwords.html">Passwords</a>
+      <a href="/cv.html">CVs</a>
     </nav>
     <a class="report-signout" href="/logout">Sign out</a>
   </div>

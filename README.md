@@ -4,6 +4,7 @@ A personal dashboard built with plain HTML, CSS and JavaScript. [Open Control Ce
 
 - **Overview** shows AI subscription usage and UK Airbnb totals for the current April to March year.
 - **Settings** lets you personalize the greeting and choose a 12- or 24-hour clock.
+- **CVs** offers PDF downloads for different job applications.
 - **Airbnb** shows monthly UK income and expenses, with editing and a CSV export.
 
 The greeting name and clock format stay in the browser. The `income_entries` table remains from a removed income ledger and is unused.
@@ -23,6 +24,10 @@ npx wrangler deploy
 Commit, push to `main`, and stage the assets before deploying. Wrangler first runs `scripts/check-deploy.mjs`, which stops the deployment if the folder has uncommitted or untracked files, its commit is not the latest `main` on GitHub, or the staged files differ from the committed ones.
 
 On the first deployment, pass `--secrets-file` with a private JSON file outside the repository containing `SITE_PASSWORD` and an independent, randomly generated `SESSION_SECRET`. Subsequent deployments preserve the configured secrets. Wrangler uploads only the staged assets. The staging directory is git-ignored and the private report is never committed.
+
+## CV library
+
+The links in `cv.html` define which PDFs are published. Keep PDFs with those filenames in the private `cvs` folder next to the Airbnb report. To add or replace a CV, update its PDF there and update the card if the label or filename changes. Preparation verifies and stages only the linked PDFs. They stay behind site sign-in and out of Git.
 
 ## Editing Airbnb amounts
 

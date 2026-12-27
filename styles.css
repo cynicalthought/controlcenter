@@ -507,6 +507,7 @@ small { color: var(--muted); font-size: .82rem; line-height: 1.45; }
 }
 @media (max-width: 800px) {
   .bar { gap: .75rem; }
+  nav { gap: .8rem; }
   .utilities { gap: .45rem; }
   .hero { background-position: center, 65% center; }
   .hero h1 { max-width: 72%; }
@@ -532,6 +533,7 @@ small { color: var(--muted); font-size: .82rem; line-height: 1.45; }
     grid-row: 2;
     justify-self: stretch;
     justify-content: space-between;
+    flex-wrap: wrap;
     width: 100%;
     height: auto;
     min-height: 44px;
