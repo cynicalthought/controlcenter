@@ -41,7 +41,8 @@ const cvText = Object.fromEntries(cvLanguages.map(lang => [lang, Object.fromEntr
   const blocks = cvDocuments?.[lang]?.[id];
   if (!Array.isArray(blocks) || !blocks.length || blocks.some(block =>
     !block || !["heading", "paragraph", "bullet"].includes(block.type) ||
-    typeof block.text !== "string" || !block.text.trim()
+    typeof block.text !== "string" || !block.text.trim() ||
+    /[▁⁇�\p{Co}]/u.test(block.text)
   )) {
     throw new Error(`Missing or invalid HTML text for CV: ${id} (${lang})`);
   }
