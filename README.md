@@ -27,11 +27,13 @@ On the first deployment, pass `--secrets-file` with a private JSON file outside 
 
 ## CV library
 
-The links in `cv.html` define which CVs are published. Keep the original PDFs and their `cv-documents.json` text in the private `cvs` folder next to the Airbnb report. Edit the text there for HTML-only corrections, or regenerate it after replacing a PDF and review the reflow before deploying. Preparation stages only the linked documents. Both the text and PDFs stay behind sign-in and out of Git.
+The CV library has one entry per role and a single English/Greek selector. The downloads use the selected language. Keep the original PDFs and bilingual `cv-documents.json` in the private `cvs` folder next to the Airbnb report. The JSON is keyed first by language (`en` or `el`) and then by CV ID. Correct the text there and regenerate the downloads when it changes.
 
 ```sh
-uv run --no-project --with pymupdf python scripts/convert-cvs.py "/path/to/private/cvs"
+uv run --no-project --with reportlab python scripts/export-cv-pdfs.py "/path/to/private/cvs"
 ```
+
+For a new source PDF, run `scripts/convert-cvs.py` with PyMuPDF to extract text into `cv-source-documents.json`, then build and review both versions in the bilingual JSON. Preparation stages only the linked roles and their documents. CV text and PDFs stay behind sign-in and out of Git.
 
 ## Editing Airbnb amounts
 

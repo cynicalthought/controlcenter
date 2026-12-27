@@ -1,3 +1,43 @@
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.cv-lang-control {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.cv-lang-control label {
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.cv-lang-control select {
+  padding: .45rem .75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+
+.cv-lang-control select:hover,
+.cv-lang-control select:focus-visible {
+  border-color: var(--green);
+  background: var(--soft);
+  outline: none;
+}
+
 .cv-index {
   display: flex;
   flex-wrap: wrap;
@@ -160,6 +200,11 @@
 }
 
 @media (max-width: 640px) {
+  .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .cv-card-head {
     flex-direction: column;
     align-items: stretch;

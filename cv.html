@@ -30,20 +30,26 @@
   <main class="shell">
     <div class="page-head">
       <div>
-        <h1>CVs</h1>
-        <p class="intro">Choose the version that matches your job application.</p>
+        <h1 id="cv-page-title">CVs</h1>
+        <p class="intro" id="cv-page-intro">Choose the version that matches your job application.</p>
+      </div>
+      <div class="cv-lang-control">
+        <label for="cv-lang-select" id="cv-lang-label">Language</label>
+        <select id="cv-lang-select" name="lang">
+          <option value="en">English</option>
+          <option value="el">Ελληνικά (Greek)</option>
+        </select>
       </div>
     </div>
 
     <div class="cv-index" role="navigation" aria-label="CV index">
       <a href="#cv-finance-2026">Finance <span class="cv-index-meta">June 2026</span></a>
       <a href="#cv-general-short">General · Short CV <span class="cv-index-meta">General</span></a>
-      <a href="#cv-hospitality-el-2025">Airbnb &amp; Hospitality <span class="cv-index-meta">EL · 2025</span></a>
-      <a href="#cv-hospitality-en-2023">Airbnb &amp; Hospitality <span class="cv-index-meta">EN · 2023</span></a>
+      <a href="#cv-hospitality-el-2025">Airbnb &amp; Hospitality <span class="cv-index-meta">2025</span></a>
       <a href="#cv-real-estate-2021">Real Estate <span class="cv-index-meta">2021</span></a>
       <a href="#cv-security-2020">Security <span class="cv-index-meta">2020</span></a>
       <a href="#cv-sales-2018">Sales <span class="cv-index-meta">2018</span></a>
-      <a href="#cv-insurance-el-2024">Insurance <span class="cv-index-meta">EL · 2024</span></a>
+      <a href="#cv-insurance-el-2024">Insurance <span class="cv-index-meta">2024</span></a>
       <a href="#cv-it-sales">IT Sales <span class="cv-index-meta">Tech</span></a>
       <a href="#cv-office-administration-2018">Office Administration <span class="cv-index-meta">2018</span></a>
     </div>
@@ -58,7 +64,7 @@
             <h2>Finance</h2>
             <p class="cv-meta">June 2026</p>
           </div>
-          <a class="cv-export" href="/cv-files/finance-2026.pdf" download aria-label="Export PDF: Finance, June 2026">Export PDF</a>
+          <a class="cv-export" href="/cv-files/finance-2026-en.pdf" download aria-label="Export PDF: Finance, June 2026">Export PDF</a>
         </div>
         <div class="cv-body">
           <p class="cv-loading">Loading document…</p>
@@ -71,7 +77,7 @@
             <h2>General · Short CV</h2>
             <p class="cv-meta">General applications</p>
           </div>
-          <a class="cv-export" href="/cv-files/general-short.pdf" download aria-label="Export PDF: General · Short CV, General applications">Export PDF</a>
+          <a class="cv-export" href="/cv-files/general-short-en.pdf" download aria-label="Export PDF: General · Short CV, General applications">Export PDF</a>
         </div>
         <div class="cv-body">
           <p class="cv-loading">Loading document…</p>
@@ -82,24 +88,11 @@
         <div class="cv-card-head">
           <div>
             <h2>Airbnb &amp; Hospitality</h2>
-            <p class="cv-meta">Greek · 2025</p>
+            <p class="cv-meta">2025</p>
           </div>
-          <a class="cv-export" href="/cv-files/hospitality-el-2025.pdf" download aria-label="Export PDF: Airbnb &amp; Hospitality, Greek · 2025">Export PDF</a>
+          <a class="cv-export" href="/cv-files/hospitality-el-2025-en.pdf" download aria-label="Export PDF: Airbnb &amp; Hospitality, 2025">Export PDF</a>
         </div>
         <div class="cv-body" lang="el">
-          <p class="cv-loading">Loading document…</p>
-        </div>
-      </article>
-
-      <article class="cv-card" id="cv-hospitality-en-2023" data-cv-id="hospitality-en-2023">
-        <div class="cv-card-head">
-          <div>
-            <h2>Airbnb &amp; Hospitality</h2>
-            <p class="cv-meta">English · 2023</p>
-          </div>
-          <a class="cv-export" href="/cv-files/hospitality-en-2023.pdf" download aria-label="Export PDF: Airbnb &amp; Hospitality, English · 2023">Export PDF</a>
-        </div>
-        <div class="cv-body">
           <p class="cv-loading">Loading document…</p>
         </div>
       </article>
@@ -110,7 +103,7 @@
             <h2>Real Estate</h2>
             <p class="cv-meta">2021</p>
           </div>
-          <a class="cv-export" href="/cv-files/real-estate-2021.pdf" download aria-label="Export PDF: Real Estate, 2021">Export PDF</a>
+          <a class="cv-export" href="/cv-files/real-estate-2021-en.pdf" download aria-label="Export PDF: Real Estate, 2021">Export PDF</a>
         </div>
         <div class="cv-body">
           <p class="cv-loading">Loading document…</p>
@@ -123,7 +116,7 @@
             <h2>Security</h2>
             <p class="cv-meta">2020</p>
           </div>
-          <a class="cv-export" href="/cv-files/security-2020.pdf" download aria-label="Export PDF: Security, 2020">Export PDF</a>
+          <a class="cv-export" href="/cv-files/security-2020-en.pdf" download aria-label="Export PDF: Security, 2020">Export PDF</a>
         </div>
         <div class="cv-body">
           <p class="cv-loading">Loading document…</p>
@@ -136,7 +129,7 @@
             <h2>Sales</h2>
             <p class="cv-meta">2018</p>
           </div>
-          <a class="cv-export" href="/cv-files/sales-2018.pdf" download aria-label="Export PDF: Sales, 2018">Export PDF</a>
+          <a class="cv-export" href="/cv-files/sales-2018-en.pdf" download aria-label="Export PDF: Sales, 2018">Export PDF</a>
         </div>
         <div class="cv-body">
           <p class="cv-loading">Loading document…</p>
@@ -147,9 +140,9 @@
         <div class="cv-card-head">
           <div>
             <h2>Insurance</h2>
-            <p class="cv-meta">Greek · 2024</p>
+            <p class="cv-meta">2024</p>
           </div>
-          <a class="cv-export" href="/cv-files/insurance-el-2024.pdf" download aria-label="Export PDF: Insurance, Greek · 2024">Export PDF</a>
+          <a class="cv-export" href="/cv-files/insurance-el-2024-en.pdf" download aria-label="Export PDF: Insurance, 2024">Export PDF</a>
         </div>
         <div class="cv-body" lang="el">
           <p class="cv-loading">Loading document…</p>
@@ -162,7 +155,7 @@
             <h2>IT Sales</h2>
             <p class="cv-meta">Technology sales</p>
           </div>
-          <a class="cv-export" href="/cv-files/it-sales.pdf" download aria-label="Export PDF: IT Sales, Technology sales">Export PDF</a>
+          <a class="cv-export" href="/cv-files/it-sales-en.pdf" download aria-label="Export PDF: IT Sales, Technology sales">Export PDF</a>
         </div>
         <div class="cv-body">
           <p class="cv-loading">Loading document…</p>
@@ -175,7 +168,7 @@
             <h2>Office Administration</h2>
             <p class="cv-meta">2018</p>
           </div>
-          <a class="cv-export" href="/cv-files/office-administration-2018.pdf" download aria-label="Export PDF: Office Administration, 2018">Export PDF</a>
+          <a class="cv-export" href="/cv-files/office-administration-2018-en.pdf" download aria-label="Export PDF: Office Administration, 2018">Export PDF</a>
         </div>
         <div class="cv-body">
           <p class="cv-loading">Loading document…</p>

@@ -71,11 +71,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Private directory containing the CV PDFs")
     options = parser.parse_args()
-    paths = sorted(options.directory.glob("*.pdf"))
+    paths = sorted(path for path in options.directory.glob("*.pdf")
+                   if not path.stem.endswith(("-en", "-el")))
     if not paths:
         parser.error("No PDF files found")
     documents = {path.stem: convert(path) for path in paths}
-    output = options.directory / "cv-documents.json"
+    output = options.directory / "cv-source-documents.json"
     with output.open("w", encoding="utf-8") as file:
         json.dump(documents, file, ensure_ascii=False, indent=2)
         file.write("\n")

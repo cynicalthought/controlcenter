@@ -27,25 +27,26 @@ const files = [
   "passwords.html", "passwords.css", "passwords.js"
 ];
 const cvPage = await readFile(new URL("cv.html", site), "utf8");
-const cvNames = [...cvPage.matchAll(/class="cv-export" href="\/cv-files\/([a-z0-9-]+\.pdf)"/g)].map(match => match[1]);
-if (!cvNames.length || new Set(cvNames).size !== cvNames.length) {
-  throw new Error("The CV page needs a distinct PDF for each version.");
+const cvIds = [...cvPage.matchAll(/class="cv-export" href="\/cv-files\/([a-z0-9-]+)-en\.pdf"/g)].map(match => match[1]);
+if (!cvIds.length || new Set(cvIds).size !== cvIds.length) {
+  throw new Error("The CV page needs a distinct PDF for each role.");
 }
+const cvLanguages = ["en", "el"];
+const cvNames = cvIds.flatMap(id => [`${id}.pdf`, ...cvLanguages.map(lang => `${id}-${lang}.pdf`)]);
 const cvSource = resolve(dirname(resolve(reportPath)), "cvs");
 const cvDirectory = new URL("cv-files/", assets);
 const cvDataName = "cv-documents.json";
 const cvDocuments = JSON.parse(await readFile(resolve(cvSource, cvDataName), "utf8"));
-const cvText = Object.fromEntries(cvNames.map(name => {
-  const id = name.slice(0, -4);
-  const blocks = cvDocuments?.[id];
+const cvText = Object.fromEntries(cvLanguages.map(lang => [lang, Object.fromEntries(cvIds.map(id => {
+  const blocks = cvDocuments?.[lang]?.[id];
   if (!Array.isArray(blocks) || !blocks.length || blocks.some(block =>
     !block || !["heading", "paragraph", "bullet"].includes(block.type) ||
     typeof block.text !== "string" || !block.text.trim()
   )) {
-    throw new Error(`Missing or invalid HTML text for CV: ${id}`);
+    throw new Error(`Missing or invalid HTML text for CV: ${id} (${lang})`);
   }
   return [id, blocks.map(({ type, text }) => ({ type, text }))];
-}));
+}))]));
 const cvPdfs = await Promise.all(cvNames.map(async name => {
   const contents = await readFile(resolve(cvSource, name));
   if (!contents.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
