@@ -226,6 +226,13 @@
         statusEl.hidden = true;
       }
       applyLanguage(currentLang);
+
+      // Rendering the CVs changes the position of fragment targets below the first CV.
+      const hash = window.location.hash;
+      const target = document.getElementById(hash.slice(1));
+      if (target?.classList.contains('cv-card')) {
+        target.scrollIntoView({ block: 'start' });
+      }
     } catch (_err) {
       hasLoadError = true;
       applyLanguage(currentLang);
