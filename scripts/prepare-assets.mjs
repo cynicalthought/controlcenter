@@ -27,7 +27,7 @@ const files = [
   "passwords.html", "passwords.css", "passwords.js"
 ];
 const cvPage = await readFile(new URL("cv.html", site), "utf8");
-const cvNames = [...cvPage.matchAll(/href="\/cv-files\/([a-z0-9-]+\.pdf)"/g)].map(match => match[1]);
+const cvNames = [...cvPage.matchAll(/class="cv-export" href="\/cv-files\/([a-z0-9-]+\.pdf)"/g)].map(match => match[1]);
 if (!cvNames.length || new Set(cvNames).size !== cvNames.length) {
   throw new Error("The CV page needs a distinct PDF for each version.");
 }
