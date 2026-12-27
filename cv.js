@@ -1,19 +1,21 @@
 (() => {
   const STORAGE_KEY = 'cv-lang';
   const SUPPORTED_LANGS = new Set(['en', 'el']);
+  const VIRTUAL_SHEET_WIDTH = 760;
 
   const UI_COPY = {
     en: {
       pageTitle: 'CVs',
-      pageIntro: 'Choose the version that matches your job application.',
+      pageIntro: 'Choose the version that matches your job application. Select any card to read it full size.',
+      countLabel: n => `${n} CVs`,
       langLabel: 'Language',
-      indexAria: 'CV index',
       listAria: 'CV versions',
+      openLabel: 'Read full CV',
       exportLabel: 'Export PDF',
       loadingStatus: 'Loading CVs…',
       loadErrorStatus: 'Could not load CV text. You can still export any PDF below.',
-      unavailableText: 'Document text is unavailable. Use Export PDF above.',
-      previewUnavailable: 'HTML preview unavailable. Use Export PDF above.',
+      unavailableText: 'Document text is unavailable. Use Export PDF below.',
+      previewUnavailable: 'HTML preview unavailable. Use Export PDF below.',
       bandTabs: {
         contact: 'Contact',
         products: 'Products',
@@ -21,28 +23,29 @@
         experience: 'Experience',
       },
       roles: {
-        'finance-2026': { title: 'Finance', meta: 'June 2026', indexMeta: 'June 2026' },
-        'general-short': { title: 'General · Short CV', meta: 'General applications', indexMeta: 'General' },
-        'hospitality-el-2025': { title: 'Airbnb & Hospitality', meta: '2025', indexMeta: '2025' },
-        'real-estate-2021': { title: 'Real Estate', meta: '2021', indexMeta: '2021' },
-        'security-2020': { title: 'Security', meta: '2020', indexMeta: '2020' },
-        'sales-2018': { title: 'Sales', meta: '2018', indexMeta: '2018' },
-        'insurance-el-2024': { title: 'Insurance', meta: '2024', indexMeta: '2024' },
-        'it-sales': { title: 'IT Sales', meta: 'Technology sales', indexMeta: 'Tech' },
-        'office-administration-2018': { title: 'Office Administration', meta: '2018', indexMeta: '2018' },
+        'finance-2026': { title: 'Finance', meta: 'June 2026' },
+        'general-short': { title: 'General · Short CV', meta: 'General' },
+        'hospitality-el-2025': { title: 'Airbnb & Hospitality', meta: '2025' },
+        'real-estate-2021': { title: 'Real Estate', meta: '2021' },
+        'security-2020': { title: 'Security', meta: '2020' },
+        'sales-2018': { title: 'Sales', meta: '2018' },
+        'insurance-el-2024': { title: 'Insurance', meta: '2024' },
+        'it-sales': { title: 'IT Sales', meta: 'Tech' },
+        'office-administration-2018': { title: 'Office Administration', meta: '2018' },
       },
     },
     el: {
       pageTitle: 'Βιογραφικά',
-      pageIntro: 'Επιλέξτε την έκδοση που ταιριάζει στην αίτησή σας.',
+      pageIntro: 'Επιλέξτε την έκδοση που ταιριάζει στην αίτησή σας. Πατήστε σε οποιαδήποτε κάρτα για πλήρη προβολή.',
+      countLabel: n => `${n} Βιογραφικά`,
       langLabel: 'Γλώσσα',
-      indexAria: 'Ευρετήριο βιογραφικών',
       listAria: 'Εκδόσεις βιογραφικών',
+      openLabel: 'Πλήρης προβολή',
       exportLabel: 'Εξαγωγή PDF',
       loadingStatus: 'Φόρτωση βιογραφικών…',
       loadErrorStatus: 'Δεν ήταν δυνατή η φόρτωση του κειμένου. Μπορείτε να εξαγάγετε οποιοδήποτε PDF παρακάτω.',
-      unavailableText: 'Το κείμενο δεν είναι διαθέσιμο. Χρησιμοποιήστε την Εξαγωγή PDF παραπάνω.',
-      previewUnavailable: 'Η προεπισκόπηση HTML δεν είναι διαθέσιμη. Χρησιμοποιήστε την Εξαγωγή PDF παραπάνω.',
+      unavailableText: 'Το κείμενο δεν είναι διαθέσιμο. Χρησιμοποιήστε την Εξαγωγή PDF παρακάτω.',
+      previewUnavailable: 'Η προεπισκόπηση HTML δεν είναι διαθέσιμη. Χρησιμοποιήστε την Εξαγωγή PDF παρακάτω.',
       bandTabs: {
         contact: 'Επαφή',
         products: 'Προϊόντα',
@@ -50,15 +53,15 @@
         experience: 'Εμπειρία',
       },
       roles: {
-        'finance-2026': { title: 'Χρηματοοικονομικά', meta: 'Ιούνιος 2026', indexMeta: 'Ιούνιος 2026' },
-        'general-short': { title: 'Γενικό · Σύντομο Βιογραφικό', meta: 'Γενικές αιτήσεις', indexMeta: 'Γενικό' },
-        'hospitality-el-2025': { title: 'Airbnb & Φιλοξενία', meta: '2025', indexMeta: '2025' },
-        'real-estate-2021': { title: 'Ακίνητα', meta: '2021', indexMeta: '2021' },
-        'security-2020': { title: 'Ασφάλεια', meta: '2020', indexMeta: '2020' },
-        'sales-2018': { title: 'Πωλήσεις', meta: '2018', indexMeta: '2018' },
-        'insurance-el-2024': { title: 'Ασφάλειες', meta: '2024', indexMeta: '2024' },
-        'it-sales': { title: 'Πωλήσεις Πληροφορικής', meta: 'Τεχνολογικές πωλήσεις', indexMeta: 'Τεχνολογία' },
-        'office-administration-2018': { title: 'Διοίκηση Γραφείου', meta: '2018', indexMeta: '2018' },
+        'finance-2026': { title: 'Χρηματοοικονομικά', meta: 'Ιούνιος 2026' },
+        'general-short': { title: 'Γενικό · Σύντομο', meta: 'Γενικό' },
+        'hospitality-el-2025': { title: 'Airbnb & Φιλοξενία', meta: '2025' },
+        'real-estate-2021': { title: 'Ακίνητα', meta: '2021' },
+        'security-2020': { title: 'Ασφάλεια', meta: '2020' },
+        'sales-2018': { title: 'Πωλήσεις', meta: '2018' },
+        'insurance-el-2024': { title: 'Ασφάλειες', meta: '2024' },
+        'it-sales': { title: 'Πωλήσεις IT', meta: 'Τεχνολογία' },
+        'office-administration-2018': { title: 'Διοίκηση Γραφείου', meta: '2018' },
       },
     },
   };
@@ -66,16 +69,27 @@
   const mainEl = document.querySelector('main');
   const pageTitleEl = document.getElementById('cv-page-title');
   const pageIntroEl = document.getElementById('cv-page-intro');
+  const countPillEl = document.getElementById('cv-count-pill');
   const langLabelEl = document.getElementById('cv-lang-label');
   const langSelectEl = document.getElementById('cv-lang-select');
-  const indexEl = document.querySelector('.cv-index');
   const listEl = document.querySelector('.cv-list');
   const statusEl = document.getElementById('cv-status');
   const cards = Array.from(document.querySelectorAll('.cv-card[data-cv-id]'));
+  const cardIds = cards.map(c => c.getAttribute('data-cv-id'));
+
+  const readerDialog = document.getElementById('cv-reader-dialog');
+  const readerTitle = document.getElementById('cv-reader-title');
+  const readerMeta = document.getElementById('cv-reader-meta');
+  const readerExport = document.getElementById('cv-reader-export');
+  const readerStage = document.getElementById('cv-reader-stage');
+  const readerPrev = document.getElementById('cv-reader-prev');
+  const readerNext = document.getElementById('cv-reader-next');
+  const readerClose = document.getElementById('cv-reader-close');
 
   let currentLang = getInitialLang();
   let documentsData = null;
   let hasLoadError = false;
+  let activeReaderId = null;
 
   function getInitialLang() {
     const queryLang = new URLSearchParams(window.location.search).get('lang');
@@ -119,7 +133,6 @@
   }
 
   function appendRichText(parent, text) {
-    // Highlight email addresses and URLs with subtle styled spans
     const tokenRe = /([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|https?:\/\/\S+|linkedin\.com\/\S+)/g;
     let last = 0;
     let match;
@@ -127,8 +140,7 @@
       if (match.index > last) {
         parent.appendChild(document.createTextNode(text.slice(last, match.index)));
       }
-      const span = el('span', 'cv-link-text', match[0]);
-      parent.appendChild(span);
+      parent.appendChild(el('span', 'cv-link-text', match[0]));
       last = match.index + match[0].length;
     }
     if (last < text.length) {
@@ -159,9 +171,7 @@
       currentList = null;
 
       if (block.type === 'heading') {
-        const h3 = el('h3', options.headingClass || '');
-        h3.textContent = text;
-        container.appendChild(h3);
+        container.appendChild(el('h3', options.headingClass || '', text));
       } else {
         const p = el('p', options.paraClass || '');
         if (options.boldYearPrefix) {
@@ -179,7 +189,6 @@
     }
   }
 
-  // 1. Two-column executive templates: finance-2026, hospitality-el-2025, insurance-el-2024
   function renderTwoColumnCV(id, blocks) {
     const sheet = el('div', `cv-sheet cv-theme-${id}`);
     const headerBlocks = blocks.filter(b => b.region === 'header');
@@ -216,11 +225,8 @@
     return sheet;
   }
 
-  // 2. General Short CV: Landscape 4-band color-coded infographic
   function renderGeneralShortCV(blocks, copy) {
     const sheet = el('div', 'cv-sheet cv-theme-general-short');
-
-    // Group blocks by heading sections
     const sections = [];
     let current = null;
     for (const b of blocks) {
@@ -232,11 +238,7 @@
       }
     }
 
-    const contactSec = sections[0];
-    const hcmcSec = sections[1];
-    const productsSec = sections[2];
-    const expLeft = sections[3];
-    const expRight = sections[4];
+    const [contactSec, hcmcSec, productsSec, expLeft, expRight] = sections;
 
     function makeBand(themeClass, tabText, buildBody) {
       const band = el('div', `cv-band ${themeClass}`);
@@ -248,7 +250,6 @@
       return band;
     }
 
-    // Band 1: Contact (Charcoal / Plum header, Gray / Blush body)
     if (contactSec) {
       sheet.appendChild(makeBand('cv-band-contact', copy.bandTabs.contact, content => {
         content.appendChild(el('div', 'cv-band-head', contactSec.heading));
@@ -262,7 +263,6 @@
       }));
     }
 
-    // Band 2: Product Categories (Royal Blue / Crimson header, Sky / Rose body)
     if (productsSec) {
       sheet.appendChild(makeBand('cv-band-products', copy.bandTabs.products, content => {
         content.appendChild(el('div', 'cv-band-head', productsSec.heading));
@@ -272,7 +272,6 @@
       }));
     }
 
-    // Band 3: HCMC Certification (Warm Gold / Forest Green header, Cream / Sage body)
     if (hcmcSec) {
       sheet.appendChild(makeBand('cv-band-hcmc', copy.bandTabs.hcmc, content => {
         content.appendChild(el('div', 'cv-band-head', hcmcSec.heading));
@@ -282,7 +281,6 @@
       }));
     }
 
-    // Band 4: Experience (Burgundy & Navy split header, Lavender & Ice-Teal 2-column body)
     if (expLeft || expRight) {
       sheet.appendChild(makeBand('cv-band-experience', copy.bandTabs.experience, content => {
         const split = el('div', 'cv-band-split');
@@ -309,10 +307,8 @@
     return sheet;
   }
 
-  // 3. Centered Cover-Page Formal CVs: real-estate-2021, sales-2018
   function renderCenteredFormalCV(id, blocks) {
     const sheet = el('div', `cv-sheet cv-theme-${id}`);
-    // Find where the numbered body starts ("1. ...")
     const bodyStart = blocks.findIndex(b => b.type === 'heading' && /^1\.\s/.test(b.text));
     const coverBlocks = bodyStart > 0 ? blocks.slice(0, bodyStart) : blocks;
     const restBlocks = bodyStart > 0 ? blocks.slice(bodyStart) : [];
@@ -344,7 +340,6 @@
     return sheet;
   }
 
-  // 4. Security 2020: Right-aligned header, centered underlined title, italic sections, peach reference table
   function renderSecurityCV(blocks) {
     const sheet = el('div', 'cv-sheet cv-theme-security-2020');
     if (blocks.length > 0) {
@@ -381,7 +376,6 @@
     return sheet;
   }
 
-  // 5. IT Sales: Signature pale lavender sheet with crimson/maroon header & headings
   function renderItSalesCV(blocks) {
     const sheet = el('div', 'cv-sheet cv-theme-it-sales');
     const header = el('div', 'cv-it-header');
@@ -390,11 +384,9 @@
     if (blocks.length >= 2) {
       const first = blocks[0].text.trim();
       const second = blocks[1].text.trim();
-      // Split address and first name from block 0 if combined
       const words = first.split(/\s+/);
       const maybeFirstName = words.length > 2 ? words.pop() : '';
-      const addressText = words.join(' ');
-      header.appendChild(el('div', 'cv-it-address', addressText));
+      header.appendChild(el('div', 'cv-it-address', words.join(' ')));
       const nameBox = el('div', 'cv-it-name');
       if (maybeFirstName) nameBox.appendChild(el('span', '', maybeFirstName));
       nameBox.appendChild(el('span', '', second));
@@ -415,7 +407,6 @@
     return sheet;
   }
 
-  // 6. Office Administration 2018: Classic serif title & bold-italic underlined sections
   function renderOfficeAdminCV(blocks) {
     const sheet = el('div', 'cv-sheet cv-theme-office-administration-2018');
     if (blocks.length > 0) {
@@ -427,31 +418,68 @@
     return sheet;
   }
 
-  function renderCV(id, bodyEl, blocks, copy) {
-    if (!Array.isArray(blocks) || blocks.length === 0) {
-      setFallback(bodyEl, copy.unavailableText);
-      return;
-    }
-
-    let sheet;
+  function buildSheet(id, blocks, copy) {
     if (id === 'finance-2026' || id === 'hospitality-el-2025' || id === 'insurance-el-2024') {
-      sheet = renderTwoColumnCV(id, blocks);
-    } else if (id === 'general-short') {
-      sheet = renderGeneralShortCV(blocks, copy);
-    } else if (id === 'real-estate-2021' || id === 'sales-2018') {
-      sheet = renderCenteredFormalCV(id, blocks);
-    } else if (id === 'security-2020') {
-      sheet = renderSecurityCV(blocks);
-    } else if (id === 'it-sales') {
-      sheet = renderItSalesCV(blocks);
-    } else if (id === 'office-administration-2018') {
-      sheet = renderOfficeAdminCV(blocks);
-    } else {
-      sheet = el('div', 'cv-sheet');
-      appendBlocks(sheet, blocks);
+      return renderTwoColumnCV(id, blocks);
     }
+    if (id === 'general-short') return renderGeneralShortCV(blocks, copy);
+    if (id === 'real-estate-2021' || id === 'sales-2018') return renderCenteredFormalCV(id, blocks);
+    if (id === 'security-2020') return renderSecurityCV(blocks);
+    if (id === 'it-sales') return renderItSalesCV(blocks);
+    if (id === 'office-administration-2018') return renderOfficeAdminCV(blocks);
+    const sheet = el('div', 'cv-sheet');
+    appendBlocks(sheet, blocks);
+    return sheet;
+  }
 
-    bodyEl.replaceChildren(sheet);
+  function updatePreviewScales() {
+    for (const card of cards) {
+      const bodyEl = card.querySelector('.cv-preview-frame .cv-body');
+      if (!bodyEl) continue;
+      const width = bodyEl.clientWidth;
+      if (width > 0) {
+        bodyEl.style.setProperty('--cv-scale', String(width / VIRTUAL_SHEET_WIDTH));
+      }
+    }
+  }
+
+  function openReader(id) {
+    if (!readerDialog || !documentsData) return;
+    activeReaderId = id;
+    renderReader();
+    if (!readerDialog.open) {
+      readerDialog.showModal();
+    }
+    readerStage.scrollTop = 0;
+  }
+
+  function renderReader() {
+    if (!activeReaderId || !documentsData) return;
+    const copy = UI_COPY[currentLang];
+    const role = copy.roles[activeReaderId];
+    const blocks = documentsData[currentLang]?.[activeReaderId];
+
+    if (role) {
+      readerTitle.textContent = role.title;
+      readerMeta.textContent = role.meta;
+      readerExport.textContent = copy.exportLabel;
+      readerExport.setAttribute('href', getExportHref(activeReaderId, currentLang));
+      readerExport.setAttribute('aria-label', `${copy.exportLabel}: ${role.title}, ${role.meta}`);
+    }
+    readerStage.lang = currentLang;
+    if (Array.isArray(blocks) && blocks.length) {
+      readerStage.replaceChildren(buildSheet(activeReaderId, blocks, copy));
+    } else {
+      setFallback(readerStage, copy.unavailableText);
+    }
+  }
+
+  function stepReader(delta) {
+    if (!activeReaderId) return;
+    const idx = cardIds.indexOf(activeReaderId);
+    if (idx < 0) return;
+    const nextIdx = (idx + delta + cardIds.length) % cardIds.length;
+    openReader(cardIds[nextIdx]);
   }
 
   function applyLanguage(lang) {
@@ -462,8 +490,8 @@
     if (langSelectEl) langSelectEl.value = currentLang;
     if (pageTitleEl) pageTitleEl.textContent = copy.pageTitle;
     if (pageIntroEl) pageIntroEl.textContent = copy.pageIntro;
+    if (countPillEl) countPillEl.textContent = copy.countLabel(cards.length);
     if (langLabelEl) langLabelEl.textContent = copy.langLabel;
-    if (indexEl) indexEl.setAttribute('aria-label', copy.indexAria);
     if (listEl) listEl.setAttribute('aria-label', copy.listAria);
 
     if (statusEl) {
@@ -482,21 +510,18 @@
       if (role) {
         const headingEl = card.querySelector('.cv-card-head h2');
         const metaEl = card.querySelector('.cv-meta');
+        const openEl = card.querySelector('.cv-open');
         const exportEl = card.querySelector('.cv-export');
-        const indexLink = indexEl?.querySelector(`a[href="#cv-${id}"]`);
+        const frameEl = card.querySelector('.cv-preview-frame');
 
         if (headingEl) headingEl.textContent = role.title;
         if (metaEl) metaEl.textContent = role.meta;
+        if (openEl) openEl.textContent = copy.openLabel;
+        if (frameEl) frameEl.setAttribute('aria-label', `${copy.openLabel}: ${role.title}`);
         if (exportEl) {
           exportEl.textContent = copy.exportLabel;
           exportEl.setAttribute('href', getExportHref(id, currentLang));
           exportEl.setAttribute('aria-label', `${copy.exportLabel}: ${role.title}, ${role.meta}`);
-        }
-        if (indexLink) {
-          const span = document.createElement('span');
-          span.className = 'cv-index-meta';
-          span.textContent = role.indexMeta;
-          indexLink.replaceChildren(document.createTextNode(`${role.title} `), span);
         }
       }
 
@@ -507,11 +532,55 @@
       if (hasLoadError) {
         setFallback(bodyEl, copy.previewUnavailable);
       } else if (documentsData) {
-        const langDocs = documentsData[currentLang];
-        const blocks = langDocs && typeof langDocs === 'object' ? langDocs[id] : null;
-        renderCV(id, bodyEl, blocks, copy);
+        const blocks = documentsData[currentLang]?.[id];
+        if (Array.isArray(blocks) && blocks.length) {
+          bodyEl.replaceChildren(buildSheet(id, blocks, copy));
+        } else {
+          setFallback(bodyEl, copy.unavailableText);
+        }
       }
     }
+
+    updatePreviewScales();
+    if (readerDialog?.open && activeReaderId) {
+      renderReader();
+    }
+  }
+
+  for (const card of cards) {
+    const id = card.getAttribute('data-cv-id');
+    const frame = card.querySelector('.cv-preview-frame');
+    const openBtn = card.querySelector('.cv-open');
+    if (openBtn) openBtn.addEventListener('click', () => openReader(id));
+    if (frame) {
+      frame.addEventListener('click', () => openReader(id));
+      frame.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openReader(id);
+        }
+      });
+    }
+  }
+
+  if (readerPrev) readerPrev.addEventListener('click', () => stepReader(-1));
+  if (readerNext) readerNext.addEventListener('click', () => stepReader(1));
+  if (readerClose) readerClose.addEventListener('click', () => readerDialog.close());
+  if (readerDialog) {
+    readerDialog.addEventListener('click', event => {
+      if (event.target === readerDialog) readerDialog.close();
+    });
+    readerDialog.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft') stepReader(-1);
+      else if (event.key === 'ArrowRight') stepReader(1);
+    });
+  }
+
+  if (typeof ResizeObserver !== 'undefined' && listEl) {
+    const ro = new ResizeObserver(updatePreviewScales);
+    ro.observe(listEl);
+  } else {
+    window.addEventListener('resize', updatePreviewScales);
   }
 
   async function loadDocuments() {
@@ -526,11 +595,9 @@
       if (statusEl) statusEl.hidden = true;
       applyLanguage(currentLang);
 
-      // Rendering the CVs changes the position of fragment targets below the first CV.
-      const hash = window.location.hash;
-      const target = document.getElementById(hash.slice(1));
-      if (target?.classList.contains('cv-card')) {
-        target.scrollIntoView({ block: 'start' });
+      const hashId = window.location.hash.replace(/^#cv-/, '');
+      if (cardIds.includes(hashId)) {
+        openReader(hashId);
       }
     } catch (_err) {
       hasLoadError = true;
@@ -539,7 +606,7 @@
   }
 
   if (langSelectEl) {
-    langSelectEl.addEventListener('change', (event) => {
+    langSelectEl.addEventListener('change', event => {
       const nextLang = event.target.value;
       if (!SUPPORTED_LANGS.has(nextLang)) return;
       persistLang(nextLang);
