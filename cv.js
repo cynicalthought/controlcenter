@@ -1108,6 +1108,24 @@
 
       documentsData = payload;
       hasLoadError = false;
+
+      // Dedicated print-to-PDF harness mode (renders exact popup replica directly for Chrome PDF export)
+      const printRoot = document.getElementById('cv-print-root');
+      if (printRoot) {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('id');
+        const lang = SUPPORTED_LANGS.has(params.get('lang')) ? params.get('lang') : 'en';
+        const copy = UI_COPY[lang];
+        const blocks = documentsData[lang]?.[id];
+        document.documentElement.lang = lang;
+        printRoot.lang = lang;
+        if (Array.isArray(blocks) && blocks.length) {
+          printRoot.replaceChildren(buildDocument(id, blocks, copy, false));
+        }
+        document.body.dataset.cvPrintReady = 'true';
+        return;
+      }
+
       if (statusEl) statusEl.hidden = true;
       applyLanguage(currentLang);
 
