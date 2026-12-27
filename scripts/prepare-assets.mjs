@@ -33,10 +33,13 @@ if (!cvIds.length || new Set(cvIds).size !== cvIds.length) {
 }
 const cvLanguages = ["en", "el"];
 const cvNames = cvIds.flatMap(id => [`${id}.pdf`, ...cvLanguages.map(lang => `${id}-${lang}.pdf`)]);
+const cvPortraitName = "portrait-insurance.jpg";
 const cvSource = resolve(dirname(resolve(reportPath)), "cvs");
 const cvDirectory = new URL("cv-files/", assets);
 const cvDataName = "cv-documents.json";
 const cvDocuments = JSON.parse(await readFile(resolve(cvSource, cvDataName), "utf8"));
+const cvRegions = new Set(["header", "sidebar", "main", "skip"]);
+const cvRoles = new Set(["name", "subtitle"]);
 const cvText = Object.fromEntries(cvLanguages.map(lang => [lang, Object.fromEntries(cvIds.map(id => {
   const blocks = cvDocuments?.[lang]?.[id];
   if (!Array.isArray(blocks) || !blocks.length || blocks.some(block =>
@@ -46,7 +49,18 @@ const cvText = Object.fromEntries(cvLanguages.map(lang => [lang, Object.fromEntr
   )) {
     throw new Error(`Missing or invalid HTML text for CV: ${id} (${lang})`);
   }
-  return [id, blocks.map(({ type, text }) => ({ type, text }))];
+  if (blocks.some(block =>
+    (block.region !== undefined && !cvRegions.has(block.region)) ||
+    (block.role !== undefined && !cvRoles.has(block.role))
+  )) {
+    throw new Error(`Invalid CV layout metadata: ${id} (${lang})`);
+  }
+  return [id, blocks.map(({ type, text, region, role }) => ({
+    type,
+    text,
+    ...(region ? { region } : {}),
+    ...(role ? { role } : {}),
+  }))];
 }))]));
 const cvPdfs = await Promise.all(cvNames.map(async name => {
   const contents = await readFile(resolve(cvSource, name));
@@ -55,6 +69,7 @@ const cvPdfs = await Promise.all(cvNames.map(async name => {
   }
   return { name, contents };
 }));
+const cvPortrait = await readFile(resolve(cvSource, cvPortraitName));
 async function privatePage(source, destination) {
   const html = await readFile(source, "utf8");
   const marker = '<a href="/passwords.html">Passwords</a>';
@@ -87,7 +102,7 @@ const saxonViews = (await readdir(resolve(saxonRoot, "views"))).filter(name => n
 if (!saxonPhotos.length || saxonPhotos.join() !== saxonViews.join()) {
   throw new Error("Saxon Drive needs matching thumbnail and photograph files.");
 }
-const allowedPaths = new Set(["cv-files", cvDataName, ...cvNames.map(name => `cv-files/${name}`), ...files, ...logoFiles, "logos", "airbnb-report.html", "airbnb-data.json", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
+const allowedPaths = new Set(["cv-files", cvDataName, `cv-files/${cvPortraitName}`, ...cvNames.map(name => `cv-files/${name}`), ...files, ...logoFiles, "logos", "airbnb-report.html", "airbnb-data.json", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
 for (const design of designs) {
   const dir = `tavros/${design.target}`;
   allowedPaths.add(dir);
@@ -136,6 +151,7 @@ await rm(cvDirectory, { recursive: true, force: true });
 await checkStage(assets);
 await mkdir(cvDirectory, { mode: 0o700 });
 await writeFile(new URL(cvDataName, assets), JSON.stringify(cvText), { mode: 0o600 });
+await writeFile(new URL(cvPortraitName, cvDirectory), cvPortrait, { mode: 0o600 });
 await Promise.all(cvPdfs.map(({ name, contents }) =>
   writeFile(new URL(name, cvDirectory), contents, { mode: 0o600 })
 ));

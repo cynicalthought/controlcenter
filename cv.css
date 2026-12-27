@@ -44,7 +44,7 @@
   gap: .5rem;
   height: auto;
   margin: 0 auto 1.5rem;
-  max-width: 56rem;
+  max-width: 64rem;
 }
 
 .cv-index a {
@@ -76,7 +76,8 @@
 }
 
 .cv-status {
-  margin: 0 0 1rem;
+  margin: 0 auto 1rem;
+  max-width: 64rem;
   font-size: .92rem;
   color: var(--muted);
 }
@@ -91,17 +92,17 @@
 
 .cv-list {
   display: grid;
-  gap: 1.5rem;
-  max-width: 56rem;
+  gap: 2rem;
+  max-width: 64rem;
   margin-inline: auto;
 }
 
 .cv-card {
   scroll-margin-top: 5.5rem;
-  padding: clamp(1.25rem, 3vw, 2rem);
+  padding: clamp(1rem, 2.5vw, 1.5rem);
   border: 1px solid var(--line);
   border-radius: 1rem;
-  background: var(--surface);
+  background: var(--surface-subtle);
   box-shadow: var(--shadow-sm);
 }
 
@@ -111,21 +112,21 @@
   align-items: flex-start;
   gap: 1rem;
   flex-wrap: wrap;
-  padding-bottom: 1rem;
-  margin-bottom: 1.25rem;
+  padding-bottom: .9rem;
+  margin-bottom: 1.15rem;
   border-bottom: 1px solid var(--line);
 }
 
 .cv-card-head h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.22rem;
   line-height: 1.3;
   letter-spacing: -.01em;
 }
 
 .cv-meta {
   margin: .2rem 0 0;
-  font-size: .92rem;
+  font-size: .9rem;
   color: var(--muted);
 }
 
@@ -150,53 +151,598 @@
 }
 
 .cv-body {
-  max-width: 72ch;
-  margin-inline: auto;
   overflow-wrap: anywhere;
-  font-size: .98rem;
-  line-height: 1.68;
-  color: var(--ink);
-}
-
-.cv-body h3 {
-  margin: 1.4rem 0 .45rem;
-  font-size: 1.02rem;
-  font-weight: 700;
-  letter-spacing: -.01em;
-  color: var(--green);
-}
-
-.cv-body h3:first-child {
-  margin-top: 0;
-}
-
-.cv-body p {
-  margin: 0 0 .75rem;
-}
-
-.cv-body p:last-child,
-.cv-body ul:last-child {
-  margin-bottom: 0;
-}
-
-.cv-body ul {
-  margin: .35rem 0 .85rem;
-  padding-left: 1.35rem;
-  list-style: disc;
-}
-
-.cv-body li {
-  margin-bottom: .3rem;
-}
-
-.cv-body li:last-child {
-  margin-bottom: 0;
 }
 
 .cv-loading,
 .cv-fallback {
   color: var(--muted);
   font-size: .92rem;
+}
+
+/* =========================================================
+   Shared document sheet base
+   ========================================================= */
+.cv-sheet {
+  background: #ffffff;
+  color: #16181a;
+  border: 1px solid #d7dcd8;
+  border-radius: 6px;
+  padding: clamp(1.35rem, 3.5vw, 2.6rem);
+  box-shadow: 0 2px 10px rgba(15, 23, 20, .06);
+  font-size: .94rem;
+  line-height: 1.58;
+}
+
+.cv-sheet p {
+  margin: 0 0 .65rem;
+}
+
+.cv-sheet p:last-child,
+.cv-sheet ul:last-child {
+  margin-bottom: 0;
+}
+
+.cv-sheet ul {
+  margin: .3rem 0 .85rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.cv-sheet li {
+  margin-bottom: .3rem;
+}
+
+.cv-link-text {
+  color: #0563c1;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* =========================================================
+   1, 3, 7. Two-Column Executive Templates
+   (finance-2026, hospitality-el-2025, insurance-el-2024)
+   ========================================================= */
+.cv-theme-finance-2026,
+.cv-theme-hospitality-el-2025 {
+  font-family: Calibri, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  border-top: 4px solid #292e32;
+}
+
+.cv-theme-insurance-el-2024 {
+  font-family: Georgia, "Linux Libertine", "Liberation Serif", "Times New Roman", serif;
+  border-top: 3px solid #292e32;
+}
+
+.cv-doc-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.5rem;
+  padding: .4rem 0 1.35rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1.5px solid #292e32;
+}
+
+.cv-theme-insurance-el-2024 .cv-doc-header {
+  justify-content: space-between;
+}
+
+.cv-portrait-wrap {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #d3d7db;
+  background: #f2f4f5;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+}
+
+.cv-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.cv-doc-title-group {
+  text-align: right;
+  flex: 1 1 auto;
+}
+
+.cv-doc-name {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.8vw, 2.15rem);
+  font-weight: 500;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: #111417;
+}
+
+.cv-doc-subtitle {
+  margin: .45rem 0 0;
+  font-size: .92rem;
+  font-weight: 500;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #535d65;
+}
+
+.cv-two-col {
+  display: grid;
+  grid-template-columns: minmax(215px, 31%) minmax(0, 1fr);
+  gap: 1.85rem;
+  align-items: start;
+}
+
+.cv-sidebar {
+  padding-right: 1.35rem;
+  border-right: 1px solid #c9cfd4;
+  font-size: .87rem;
+  line-height: 1.55;
+  color: #292e32;
+}
+
+.cv-sidebar h3 {
+  margin: 1.45rem 0 .55rem;
+  font-size: .88rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #161a1d;
+}
+
+.cv-sidebar h3:first-child {
+  margin-top: 0;
+}
+
+.cv-main {
+  min-width: 0;
+  color: #1f2428;
+}
+
+.cv-main h3 {
+  margin: 1.5rem 0 .6rem;
+  font-size: .96rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #161a1d;
+  padding-bottom: .35rem;
+  border-bottom: 1px solid #dcdfe2;
+}
+
+.cv-main h3:first-child {
+  margin-top: 0;
+}
+
+/* =========================================================
+   2. General · Short CV (4-Band Color-Coded Infographic)
+   ========================================================= */
+.cv-theme-general-short {
+  padding: clamp(.9rem, 2vw, 1.35rem);
+  display: grid;
+  gap: .85rem;
+  background: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: .9rem;
+}
+
+.cv-band {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, .08);
+}
+
+.cv-band-tab {
+  background: #0d0d0d;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: .6rem .2rem;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.cv-band-tab span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+
+.cv-band-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cv-band-head {
+  padding: .42rem .9rem;
+  font-size: .86rem;
+  font-weight: 700;
+  text-align: center;
+  color: #ffffff;
+}
+
+.cv-band-body {
+  padding: .85rem 1rem;
+  color: #111111;
+  line-height: 1.5;
+}
+
+.cv-band-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .35rem 1.25rem;
+  text-align: center;
+}
+
+.cv-band-line {
+  margin: 0;
+}
+
+/* Band 1: Contact (Charcoal/Plum header, Warm Gray/Blush gradient body) */
+.cv-band-contact .cv-band-head {
+  background: linear-gradient(90deg, #1a1a1a 0%, #1a1a1a 50%, #741b47 50%, #741b47 100%);
+}
+.cv-band-contact .cv-band-body {
+  background: linear-gradient(90deg, #dcdcdc 0%, #dcdcdc 50%, #ead1dc 50%, #ead1dc 100%);
+}
+
+/* Band 2: Products (Royal Blue / Crimson header, Sky / Rose body) */
+.cv-band-products .cv-band-head {
+  background: linear-gradient(90deg, #1155cc 0%, #1155cc 50%, #cc0000 50%, #cc0000 100%);
+}
+.cv-band-products .cv-band-body {
+  background: linear-gradient(90deg, #b8d0f7 0%, #b8d0f7 50%, #f0b4b4 50%, #f0b4b4 100%);
+  text-align: center;
+  font-weight: 500;
+}
+
+/* Band 3: HCMC (Gold / Forest Green header, Cream / Sage body) */
+.cv-band-hcmc .cv-band-head {
+  background: linear-gradient(90deg, #c99714 0%, #c99714 50%, #38761d 50%, #38761d 100%);
+}
+.cv-band-hcmc .cv-band-body {
+  background: linear-gradient(90deg, #f8ecc2 0%, #f8ecc2 50%, #c4dfb8 50%, #c4dfb8 100%);
+  text-align: center;
+}
+
+/* Band 4: Experience (Burgundy & Navy 2-col split) */
+.cv-band-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1;
+}
+.cv-band-col {
+  display: flex;
+  flex-direction: column;
+}
+.cv-band-col-left .cv-band-head {
+  background: #741b47;
+}
+.cv-band-col-left .cv-band-body {
+  background: #e1d7ee;
+  flex: 1;
+}
+.cv-band-col-right .cv-band-head {
+  background: #1c4587;
+}
+.cv-band-col-right .cv-band-body {
+  background: #d0e0e3;
+  flex: 1;
+}
+
+/* =========================================================
+   4 & 6. Centered Cover-Page Formal CVs
+   (real-estate-2021, sales-2018)
+   ========================================================= */
+.cv-theme-real-estate-2021,
+.cv-theme-sales-2018 {
+  font-family: Calibri, Carlito, "Segoe UI", system-ui, sans-serif;
+  color: #000000;
+}
+
+.cv-formal-cover {
+  text-align: center;
+  padding: 1rem .5rem 1.75rem;
+  border-bottom: 1.5px solid #d8dce0;
+  margin-bottom: 1.75rem;
+}
+
+.cv-formal-name {
+  margin: 0 0 1rem;
+  font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+  font-weight: 700;
+  color: #000000;
+}
+
+.cv-formal-role {
+  margin: 0 0 .2rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #000000;
+}
+
+.cv-formal-contact {
+  margin: .95rem auto .35rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  max-width: 44ch;
+}
+
+.cv-theme-sales-2018 .cv-link-text {
+  color: #000000;
+  text-decoration: none;
+}
+
+.cv-formal-edu-head {
+  margin: 1.35rem 0 .55rem;
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cv-formal-note {
+  margin: .4rem auto;
+  max-width: 58ch;
+  font-size: .95rem;
+}
+
+.cv-formal-year {
+  margin: 1.25rem 0 0;
+  text-align: right;
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: #222222;
+}
+
+.cv-formal-body h3 {
+  margin: 1.35rem 0 .45rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #000000;
+}
+
+.cv-formal-body h3:first-child {
+  margin-top: 0;
+}
+
+/* =========================================================
+   5. Security 2020 (Right Header + Warm Peach Table)
+   ========================================================= */
+.cv-theme-security-2020 {
+  font-family: Calibri, "Segoe UI", system-ui, sans-serif;
+  color: #000000;
+}
+
+.cv-sec-header {
+  text-align: right;
+  font-weight: 700;
+  font-size: .93rem;
+  line-height: 1.45;
+  margin-bottom: 1.15rem;
+  max-width: 24rem;
+  margin-left: auto;
+}
+
+.cv-theme-security-2020 .cv-link-text {
+  color: #954f72;
+  text-decoration: underline;
+}
+
+.cv-sec-title {
+  margin: 0 0 1.5rem;
+  text-align: center;
+  font-size: clamp(1.45rem, 2.6vw, 1.85rem);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.cv-sec-heading {
+  margin: 1.2rem 0 .35rem;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: #000000;
+}
+
+.cv-sec-heading::before {
+  content: "-";
+}
+
+.cv-sec-detail {
+  padding-left: 1.65rem;
+  font-style: italic;
+  color: #1e1e1e;
+}
+
+.cv-sec-refs {
+  margin-top: 1.35rem;
+}
+
+.cv-peach-table {
+  margin-top: .65rem;
+  border-top: 1.5px solid #f4b083;
+  border-bottom: 1.5px solid #f4b083;
+}
+
+.cv-peach-row {
+  padding: .55rem .85rem;
+  font-style: italic;
+  font-size: .9rem;
+  border-bottom: 1px solid #f4b083;
+  background: #ffffff;
+}
+
+.cv-peach-row:nth-child(even) {
+  background: #fbe4d5;
+}
+
+.cv-peach-row:last-child {
+  border-bottom: 0;
+}
+
+/* =========================================================
+   8. IT Sales (Pale Lavender Paper & Crimson Maroon Header)
+   ========================================================= */
+.cv-theme-it-sales {
+  background: #e8eafc;
+  border-color: #c8cef2;
+  font-family: Verdana, Geneva, Tahoma, sans-serif;
+  font-size: .88rem;
+  line-height: 1.62;
+  color: #141414;
+}
+
+.cv-it-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: .7rem;
+  margin-bottom: 1.15rem;
+  border-bottom: 3px solid #800000;
+}
+
+.cv-it-address {
+  font-weight: 700;
+  font-size: .86rem;
+  color: #111111;
+}
+
+.cv-it-name {
+  text-align: right;
+  font-weight: 700;
+  font-size: clamp(1.25rem, 2.4vw, 1.65rem);
+  line-height: 1.12;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: #800000;
+  display: flex;
+  flex-direction: column;
+}
+
+.cv-it-meta {
+  padding: .65rem .85rem;
+  margin-bottom: 1.1rem;
+  background: rgba(255, 255, 255, .45);
+  border-radius: 4px;
+  font-size: .86rem;
+}
+
+.cv-theme-it-sales h3 {
+  margin: 1.35rem 0 .5rem;
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #800000;
+}
+
+.cv-theme-it-sales .cv-year-prefix {
+  color: #000000;
+  font-weight: 700;
+}
+
+.cv-theme-it-sales .cv-link-text {
+  color: #141414;
+  text-decoration: none;
+}
+
+/* =========================================================
+   9. Office Administration 2018 (Classic Serif & Italic)
+   ========================================================= */
+.cv-theme-office-administration-2018 {
+  font-family: Calibri, "Segoe UI", system-ui, sans-serif;
+  color: #000000;
+}
+
+.cv-office-title {
+  margin: 0 0 1.65rem;
+  text-align: center;
+  font-family: "Bell MT", Georgia, "Times New Roman", serif;
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #000000;
+}
+
+.cv-office-body h3 {
+  margin: 1.35rem 0 .45rem;
+  font-size: 1.06rem;
+  font-weight: 700;
+  font-style: italic;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: #000000;
+}
+
+.cv-office-body ul {
+  list-style: none;
+  padding-left: 1.5rem;
+}
+
+.cv-office-body li::before {
+  content: "-";
+  margin-right: .25rem;
+  font-weight: 700;
+}
+
+.cv-theme-office-administration-2018 .cv-link-text {
+  color: #000000;
+  text-decoration: none;
+}
+
+/* =========================================================
+   Responsive adjustments
+   ========================================================= */
+@media (max-width: 760px) {
+  .cv-two-col {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .cv-sidebar {
+    padding-right: 0;
+    padding-bottom: 1.25rem;
+    border-right: 0;
+    border-bottom: 1px solid #c9cfd4;
+  }
+
+  .cv-doc-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .cv-doc-title-group {
+    text-align: left;
+  }
+
+  .cv-band-contact-grid,
+  .cv-band-split {
+    grid-template-columns: 1fr;
+  }
+
+  .cv-it-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .cv-it-name {
+    text-align: left;
+  }
 }
 
 @media (max-width: 640px) {
