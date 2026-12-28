@@ -82,7 +82,10 @@ async function privatePage(source, destination) {
   }
   await writeFile(destination, updated, { mode: 0o600 });
 }
-const logoFiles = ["logos/claude.svg", "logos/codex.svg", "logos/antigravity.svg", "logos/cursor.svg"];
+const logoFiles = [
+  "logos/claude.svg", "logos/codex.svg", "logos/antigravity.svg", "logos/cursor.svg",
+  "logos/amazon.svg", "logos/ebay.svg", "logos/skroutz.svg", "logos/kotsovolos.svg"
+];
 const designRoot = resolve(process.argv[3] ?? resolve(homedir(), "Documents", "apartment-3d"));
 const designs = [
   { source: "current", target: "current", title: "Tavros As It Is Now", renders: ["overview", "arrival", "east_wall", "west_wall"] },

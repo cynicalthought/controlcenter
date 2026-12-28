@@ -72,6 +72,7 @@
             <button type="button" class="store-filter" data-store="amazon" aria-pressed="false">Amazon</button>
             <button type="button" class="store-filter" data-store="ebay" aria-pressed="false">eBay</button>
             <button type="button" class="store-filter" data-store="skroutz" aria-pressed="false">Skroutz.gr</button>
+            <button type="button" class="store-filter" data-store="kotsovolos" aria-pressed="false">Kotsovolos</button>
             <button type="button" class="store-filter" data-store="other" aria-pressed="false">Other</button>
           </div>
           <select id="status-filter" class="status-filter" aria-label="Filter by status">
@@ -89,49 +90,46 @@
       </div>
 
       <p id="purchases-status" class="purchases-status" role="status" hidden></p>
-      <div id="purchases-grid" class="purchases-grid"></div>
+      <div id="purchases-list-head" class="purchases-list-head" aria-hidden="true">
+        <span>Store</span>
+        <span>Item &amp; tracking</span>
+        <span>Status</span>
+        <span class="col-cost">Cost</span>
+        <span class="col-actions">Actions</span>
+      </div>
+      <div id="purchases-list" class="purchases-list" role="list"></div>
       <div id="purchases-empty" class="purchases-empty" hidden>
         <p id="purchases-empty-text">No orders tracked yet.</p>
       </div>
     </section>
   </main>
 
-  <template id="purchase-card-tpl">
-    <article class="purchase-card">
-      <div class="purchase-card-top">
-        <div class="purchase-badges">
-          <span class="store-badge"></span>
-          <span class="status-badge"></span>
+  <template id="purchase-row-tpl">
+    <article class="purchase-row" role="listitem">
+      <div class="col-store">
+        <div class="store-logo-box">
+          <img class="store-logo-img" alt="" hidden>
+          <span class="store-logo-fallback" hidden></span>
         </div>
-        <span class="purchase-cost"></span>
       </div>
 
-      <h3 class="purchase-item"></h3>
-
-      <dl class="purchase-meta-grid">
-        <div class="meta-cell meta-order-date" hidden><dt>Ordered</dt><dd></dd></div>
-        <div class="meta-cell meta-expected-date" hidden><dt>Expected</dt><dd></dd></div>
-        <div class="meta-cell meta-order-number" hidden><dt>Order #</dt><dd><code></code></dd></div>
-      </dl>
-
-      <div class="tracking-row" hidden>
-        <span class="tracking-label">Tracking</span>
-        <div class="tracking-control">
+      <div class="col-details">
+        <h3 class="purchase-item"></h3>
+        <div class="purchase-meta-line"></div>
+        <div class="tracking-inline" hidden>
           <code class="tracking-code"></code>
-          <div class="tracking-btns">
-            <button type="button" class="mini-btn copy-tracking" aria-label="Copy tracking number">
-              <svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span>
-            </button>
-            <a class="mini-btn track-link" target="_blank" rel="noopener noreferrer">
-              <span>Track</span><svg aria-hidden="true"><use href="#arrow"/></svg>
-            </a>
-          </div>
+          <button type="button" class="mini-btn copy-tracking" aria-label="Copy tracking number">
+            <svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span>
+          </button>
+          <a class="mini-btn track-link" target="_blank" rel="noopener noreferrer">
+            <span>Track</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
         </div>
+        <p class="purchase-notes" hidden></p>
       </div>
 
-      <p class="purchase-notes" hidden></p>
-
-      <div class="purchase-card-foot">
+      <div class="col-status">
+        <span class="status-badge"></span>
         <select class="quick-status" aria-label="Update order status">
           <option value="ordered">Ordered</option>
           <option value="shipped">Shipped</option>
@@ -141,12 +139,17 @@
           <option value="returned">Returned</option>
           <option value="cancelled">Cancelled</option>
         </select>
-        <div class="foot-actions">
-          <a class="mini-btn order-link" target="_blank" rel="noopener noreferrer" hidden>
-            <span>Order</span><svg aria-hidden="true"><use href="#arrow"/></svg>
-          </a>
-          <button type="button" class="mini-btn edit-purchase">Edit</button>
-        </div>
+      </div>
+
+      <div class="col-cost">
+        <span class="purchase-cost"></span>
+      </div>
+
+      <div class="col-actions">
+        <a class="mini-btn order-link" target="_blank" rel="noopener noreferrer" hidden>
+          <span>Order</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+        </a>
+        <button type="button" class="mini-btn edit-purchase">Edit</button>
       </div>
     </article>
   </template>

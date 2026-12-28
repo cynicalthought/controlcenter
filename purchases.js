@@ -26,14 +26,22 @@
   const statSpend = document.getElementById("stat-spend");
   const statTotal = document.getElementById("stat-total");
 
+  const STORE_LOGOS = {
+    amazon: { src: "/logos/amazon.svg", alt: "Amazon" },
+    ebay: { src: "/logos/ebay.svg", alt: "eBay" },
+    skroutz: { src: "/logos/skroutz.svg", alt: "Skroutz.gr" },
+    kotsovolos: { src: "/logos/kotsovolos.svg", alt: "Kotsovolos" },
+  };
+
   const statusBanner = document.getElementById("purchases-status");
-  const gridEl = document.getElementById("purchases-grid");
+  const listHeadEl = document.getElementById("purchases-list-head");
+  const listEl = document.getElementById("purchases-list");
   const emptyEl = document.getElementById("purchases-empty");
   const emptyTextEl = document.getElementById("purchases-empty-text");
   const queryEl = document.getElementById("purchases-query");
   const storeButtons = Array.from(document.querySelectorAll(".store-filter"));
   const statusFilterEl = document.getElementById("status-filter");
-  const cardTpl = document.getElementById("purchase-card-tpl");
+  const rowTpl = document.getElementById("purchase-row-tpl");
 
   const dialog = document.getElementById("purchase-dialog");
   const form = document.getElementById("purchase-form");
@@ -157,11 +165,29 @@
     }
   }
 
+  function storeLogoFor(p) {
+    if (STORE_LOGOS[p.store]) return STORE_LOGOS[p.store];
+    if (p.store === "other" && /kotsovolos|κωτσόβολος/i.test(p.store_other || "")) {
+      return STORE_LOGOS.kotsovolos;
+    }
+    return null;
+  }
+
+  function isKotsovolos(p) {
+    return p.store === "other" && /kotsovolos|κωτσόβολος/i.test(p.store_other || "");
+  }
+
   function filteredPurchases() {
     const q = queryEl.value.trim().toLowerCase();
     const sf = statusFilterEl.value;
     return purchases.filter(p => {
-      if (activeStore !== "all" && p.store !== activeStore) return false;
+      if (activeStore === "kotsovolos") {
+        if (!isKotsovolos(p)) return false;
+      } else if (activeStore === "other") {
+        if (p.store !== "other" || isKotsovolos(p)) return false;
+      } else if (activeStore !== "all" && p.store !== activeStore) {
+        return false;
+      }
       if (sf === "active" && !ACTIVE_STATUSES.has(p.status)) return false;
       if (sf !== "all" && sf !== "active" && p.status !== sf) return false;
       if (!q) return true;
@@ -223,62 +249,67 @@
   function render() {
     updateStats();
     const list = filteredPurchases();
-    gridEl.replaceChildren();
+    listEl.replaceChildren();
 
     if (list.length === 0) {
+      if (listHeadEl) listHeadEl.hidden = true;
+      listEl.hidden = true;
       emptyEl.hidden = false;
       emptyTextEl.textContent = purchases.length === 0
         ? "No orders tracked yet. Select “Add order” to add your first purchase from Amazon, eBay, Skroutz.gr, or any other store."
         : "No orders match your current filter.";
       return;
     }
+    if (listHeadEl) listHeadEl.hidden = false;
+    listEl.hidden = false;
     emptyEl.hidden = true;
 
     const frag = document.createDocumentFragment();
     for (const p of list) {
-      const node = cardTpl.content.cloneNode(true);
-      const storeBadge = node.querySelector(".store-badge");
-      const statusBadge = node.querySelector(".status-badge");
-      const costEl = node.querySelector(".purchase-cost");
+      const node = rowTpl.content.cloneNode(true);
+      const logoImg = node.querySelector(".store-logo-img");
+      const logoFallback = node.querySelector(".store-logo-fallback");
       const itemEl = node.querySelector(".purchase-item");
-      const orderDateCell = node.querySelector(".meta-order-date");
-      const expectedDateCell = node.querySelector(".meta-expected-date");
-      const orderNumCell = node.querySelector(".meta-order-number");
-      const trackingRow = node.querySelector(".tracking-row");
+      const metaLine = node.querySelector(".purchase-meta-line");
+      const trackingInline = node.querySelector(".tracking-inline");
       const trackingCode = node.querySelector(".tracking-code");
       const copyBtn = node.querySelector(".copy-tracking");
       const trackLink = node.querySelector(".track-link");
       const notesEl = node.querySelector(".purchase-notes");
+      const statusBadge = node.querySelector(".status-badge");
       const quickSelect = node.querySelector(".quick-status");
+      const costEl = node.querySelector(".purchase-cost");
       const orderLink = node.querySelector(".order-link");
       const editBtn = node.querySelector(".edit-purchase");
 
-      storeBadge.textContent = storeDisplay(p);
-      storeBadge.dataset.store = p.store;
-      statusBadge.textContent = STATUS_LABELS[p.status] || p.status;
-      statusBadge.dataset.status = p.status;
-      costEl.textContent = formatMoney(p.cost_cents, p.currency);
+      const logo = storeLogoFor(p);
+      if (logo) {
+        logoImg.hidden = false;
+        logoImg.src = logo.src;
+        logoImg.alt = logo.alt;
+      } else {
+        logoFallback.hidden = false;
+        logoFallback.textContent = storeDisplay(p);
+      }
+
       itemEl.textContent = p.item;
 
-      if (p.order_date) {
-        orderDateCell.hidden = false;
-        orderDateCell.querySelector("dd").textContent = formatDate(p.order_date);
-      }
+      const metaParts = [];
+      if (p.order_date) metaParts.push(`Ordered ${formatDate(p.order_date)}`);
       if (p.expected_date) {
-        expectedDateCell.hidden = false;
-        expectedDateCell.querySelector("dd").textContent = formatDate(p.expected_date);
+        const label = p.status === "delivered" ? "Delivered" : "Est.";
+        metaParts.push(`${label} ${formatDate(p.expected_date)}`);
       }
-      if (p.order_number) {
-        orderNumCell.hidden = false;
-        orderNumCell.querySelector("code").textContent = p.order_number;
-      }
+      if (p.order_number) metaParts.push(`#${p.order_number}`);
+      metaLine.textContent = metaParts.join(" · ");
 
       if (p.tracking_number || p.tracking_url) {
-        trackingRow.hidden = false;
-        trackingCode.textContent = p.tracking_number || "Tracking link";
+        trackingInline.hidden = false;
         if (p.tracking_number) {
+          trackingCode.textContent = p.tracking_number;
           copyBtn.addEventListener("click", () => copyText(p.tracking_number, copyBtn));
         } else {
+          trackingCode.hidden = true;
           copyBtn.hidden = true;
         }
         trackLink.href = p.tracking_url || `https://parcelsapp.com/en/tracking/${encodeURIComponent(p.tracking_number)}`;
@@ -289,8 +320,12 @@
         notesEl.textContent = p.notes;
       }
 
+      statusBadge.textContent = STATUS_LABELS[p.status] || p.status;
+      statusBadge.dataset.status = p.status;
       quickSelect.value = p.status;
       quickSelect.addEventListener("change", () => quickUpdateStatus(p, quickSelect.value, quickSelect));
+
+      costEl.textContent = formatMoney(p.cost_cents, p.currency);
 
       if (p.order_url) {
         orderLink.hidden = false;
@@ -300,7 +335,7 @@
       editBtn.addEventListener("click", () => openDialog(p));
       frag.appendChild(node);
     }
-    gridEl.appendChild(frag);
+    listEl.appendChild(frag);
   }
 
   function syncStoreOtherVisibility() {
@@ -346,7 +381,12 @@
       saveBtn.textContent = "Save order";
       deleteBtn.hidden = true;
       form.reset();
-      storeInput.value = activeStore !== "all" ? activeStore : "amazon";
+      if (activeStore === "kotsovolos") {
+        storeInput.value = "other";
+        storeOtherInput.value = "Kotsovolos";
+      } else {
+        storeInput.value = activeStore !== "all" ? activeStore : "amazon";
+      }
       statusInput.value = "ordered";
       currencyInput.value = storeInput.value === "skroutz" ? "EUR" : "EUR";
       orderDateInput.value = todayIso();
