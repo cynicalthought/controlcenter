@@ -6,8 +6,18 @@ const MONTHS_PATH = "/api/airbnb-months";
 const TIMERS_PATH = "/api/ai-timers";
 const USAGE_PATH = "/api/ai-usage";
 const PASSWORDS_PATH = "/api/passwords";
+const PURCHASES_PATH = "/api/purchases";
 const VAULT_KINDS = new Set(["api_key", "password"]);
 const VAULT_FIELDS = new Set(["label", "kind", "service", "username", "secret", "notes"]);
+const PURCHASE_STORES = new Set(["amazon", "ebay", "skroutz", "other"]);
+const PURCHASE_STATUSES = new Set(["ordered", "shipped", "in_transit", "out_for_delivery", "delivered", "returned", "cancelled"]);
+const PURCHASE_CURRENCIES = new Set(["EUR", "GBP", "USD"]);
+const PURCHASE_FIELDS = new Set([
+  "item", "store", "store_other", "status", "cost_cents", "currency",
+  "order_date", "expected_date", "order_number", "tracking_number",
+  "tracking_url", "order_url", "notes",
+]);
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const AI_PROVIDERS = new Set(["claude", "codex", "antigravity", "cursor"]);
 const AI_STATUSES = new Set(["ready", "limited", "watch"]);
 const AI_WINDOW_KINDS = new Set(["session", "weekly", "monthly", "other"]);
@@ -413,6 +423,180 @@ function passwordIdFromPath(pathname) {
   return Number.isSafeInteger(id) ? id : null;
 }
 
+function purchaseIdFromPath(pathname) {
+  const match = /^\/api\/purchases\/([1-9]\d*)$/.exec(pathname);
+  if (!match) return null;
+  const id = Number(match[1]);
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+function validOptionalUrl(text) {
+  if (!text) return true;
+  if (text.length > 500) return false;
+  try {
+    const u = new URL(text);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function parsePurchase(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  if (Object.keys(value).some(k => !PURCHASE_FIELDS.has(k))) return null;
+  const {
+    item,
+    store,
+    store_other = "",
+    status = "ordered",
+    cost_cents = 0,
+    currency = "EUR",
+    order_date = "",
+    expected_date = "",
+    order_number = "",
+    tracking_number = "",
+    tracking_url = "",
+    order_url = "",
+    notes = "",
+  } = value;
+  if (typeof item !== "string" || typeof store !== "string" || typeof store_other !== "string" ||
+      typeof status !== "string" || typeof currency !== "string" || typeof order_date !== "string" ||
+      typeof expected_date !== "string" || typeof order_number !== "string" ||
+      typeof tracking_number !== "string" || typeof tracking_url !== "string" ||
+      typeof order_url !== "string" || typeof notes !== "string") {
+    return null;
+  }
+  const cleanItem = item.trim();
+  const cleanOther = store === "other" ? store_other.trim() : "";
+  const cleanOrderDate = order_date.trim();
+  const cleanExpectedDate = expected_date.trim();
+  const cleanOrderNum = order_number.trim();
+  const cleanTrackingNum = tracking_number.trim();
+  const cleanTrackingUrl = tracking_url.trim();
+  const cleanOrderUrl = order_url.trim();
+  const cleanNotes = notes.trim();
+
+  if (!cleanItem || cleanItem.length > 160) return null;
+  if (!PURCHASE_STORES.has(store)) return null;
+  if (cleanOther.length > 80) return null;
+  if (!PURCHASE_STATUSES.has(status)) return null;
+  if (!Number.isSafeInteger(cost_cents) || cost_cents < 0 || cost_cents > 99_999_999) return null;
+  if (!PURCHASE_CURRENCIES.has(currency)) return null;
+  if (cleanOrderDate && !ISO_DATE.test(cleanOrderDate)) return null;
+  if (cleanExpectedDate && !ISO_DATE.test(cleanExpectedDate)) return null;
+  if (cleanOrderNum.length > 80 || cleanTrackingNum.length > 120 || cleanNotes.length > 500) return null;
+  if (!validOptionalUrl(cleanTrackingUrl) || !validOptionalUrl(cleanOrderUrl)) return null;
+
+  return {
+    item: cleanItem,
+    store,
+    store_other: cleanOther,
+    status,
+    cost_cents,
+    currency,
+    order_date: cleanOrderDate,
+    expected_date: cleanExpectedDate,
+    order_number: cleanOrderNum,
+    tracking_number: cleanTrackingNum,
+    tracking_url: cleanTrackingUrl,
+    order_url: cleanOrderUrl,
+    notes: cleanNotes,
+  };
+}
+
+async function purchaseEntries(request, env, origin, id) {
+  const db = env.AIRBNB_DB;
+  if (id === null) {
+    if (request.method === "GET") {
+      const result = await db.prepare(
+        `SELECT id, item, store, store_other, status, cost_cents, currency,
+                order_date, expected_date, order_number, tracking_number,
+                tracking_url, order_url, notes, created_at, updated_at
+         FROM purchases
+         ORDER BY CASE WHEN status IN ('delivered', 'returned', 'cancelled') THEN 1 ELSE 0 END,
+                  order_date DESC, updated_at DESC, id DESC`
+      ).all();
+      if (result?.success !== true || !Array.isArray(result.results)) return unavailable(true);
+      return Response.json({ purchases: result.results });
+    }
+    if (request.method !== "POST") return apiError(405, "Method not allowed.", { Allow: "GET, POST" });
+    if (request.headers.get("Origin") !== origin) return apiError(403, "Forbidden.");
+    if (mediaType(request) !== "application/json") return apiError(415, "Expected JSON.");
+    const body = await readBoundedBody(request, MAX_VAULT_BODY);
+    if (!body) return apiError(413, "Request too large.");
+    let value;
+    try {
+      value = JSON.parse(decoder.decode(body));
+    } catch {
+      return apiError(400, "Invalid JSON.");
+    }
+    const parsed = parsePurchase(value);
+    if (!parsed) return apiError(400, "Invalid purchase.");
+
+    const now = Date.now();
+    const result = await db.prepare(
+      `INSERT INTO purchases (
+         item, store, store_other, status, cost_cents, currency,
+         order_date, expected_date, order_number, tracking_number,
+         tracking_url, order_url, notes, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       RETURNING id, item, store, store_other, status, cost_cents, currency,
+                 order_date, expected_date, order_number, tracking_number,
+                 tracking_url, order_url, notes, created_at, updated_at`
+    ).bind(
+      parsed.item, parsed.store, parsed.store_other, parsed.status,
+      parsed.cost_cents, parsed.currency, parsed.order_date, parsed.expected_date,
+      parsed.order_number, parsed.tracking_number, parsed.tracking_url,
+      parsed.order_url, parsed.notes, now, now
+    ).all();
+    if (result?.success !== true || !Array.isArray(result.results) || result.results.length !== 1) {
+      return unavailable(true);
+    }
+    return Response.json({ purchase: result.results[0] }, { status: 201 });
+  }
+
+  if (request.method === "DELETE") {
+    if (request.headers.get("Origin") !== origin) return apiError(403, "Forbidden.");
+    const result = await db.prepare("DELETE FROM purchases WHERE id = ? RETURNING id").bind(id).all();
+    if (result?.success !== true || !Array.isArray(result.results)) return unavailable(true);
+    if (result.results.length === 0) return apiError(404, "Purchase not found.");
+    return Response.json({ deleted: id });
+  }
+  if (request.method !== "PUT") return apiError(405, "Method not allowed.", { Allow: "PUT, DELETE" });
+  if (request.headers.get("Origin") !== origin) return apiError(403, "Forbidden.");
+  if (mediaType(request) !== "application/json") return apiError(415, "Expected JSON.");
+  const body = await readBoundedBody(request, MAX_VAULT_BODY);
+  if (!body) return apiError(413, "Request too large.");
+  let value;
+  try {
+    value = JSON.parse(decoder.decode(body));
+  } catch {
+    return apiError(400, "Invalid JSON.");
+  }
+  const parsed = parsePurchase(value);
+  if (!parsed) return apiError(400, "Invalid purchase.");
+
+  const now = Date.now();
+  const result = await db.prepare(
+    `UPDATE purchases
+     SET item = ?, store = ?, store_other = ?, status = ?, cost_cents = ?, currency = ?,
+         order_date = ?, expected_date = ?, order_number = ?, tracking_number = ?,
+         tracking_url = ?, order_url = ?, notes = ?, updated_at = ?
+     WHERE id = ?
+     RETURNING id, item, store, store_other, status, cost_cents, currency,
+               order_date, expected_date, order_number, tracking_number,
+               tracking_url, order_url, notes, created_at, updated_at`
+  ).bind(
+    parsed.item, parsed.store, parsed.store_other, parsed.status,
+    parsed.cost_cents, parsed.currency, parsed.order_date, parsed.expected_date,
+    parsed.order_number, parsed.tracking_number, parsed.tracking_url,
+    parsed.order_url, parsed.notes, now, id
+  ).all();
+  if (result?.success !== true || !Array.isArray(result.results)) return unavailable(true);
+  if (result.results.length === 0) return apiError(404, "Purchase not found.");
+  return Response.json({ purchase: result.results[0] });
+}
+
 async function vaultEntries(request, env, origin, id) {
   const db = env.AIRBNB_DB;
   if (id === null) {
@@ -514,7 +698,8 @@ function unavailable(api = false) {
 
 function isApiPath(pathname) {
   return pathname === MONTHS_PATH || pathname === TIMERS_PATH || pathname === USAGE_PATH ||
-    pathname === PASSWORDS_PATH || passwordIdFromPath(pathname) !== null;
+    pathname === PASSWORDS_PATH || passwordIdFromPath(pathname) !== null ||
+    pathname === PURCHASES_PATH || purchaseIdFromPath(pathname) !== null;
 }
 
 async function route(request, env, { pathname, origin, protocol }) {
@@ -544,6 +729,9 @@ async function route(request, env, { pathname, origin, protocol }) {
   if (pathname === PASSWORDS_PATH) return vaultEntries(request, env, origin, null);
   const passwordId = passwordIdFromPath(pathname);
   if (passwordId !== null) return vaultEntries(request, env, origin, passwordId);
+  if (pathname === PURCHASES_PATH) return purchaseEntries(request, env, origin, null);
+  const purchaseId = purchaseIdFromPath(pathname);
+  if (purchaseId !== null) return purchaseEntries(request, env, origin, purchaseId);
   return env.ASSETS.fetch(request);
 }
 

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Track orders, delivery status, tracking numbers, and purchase costs across Amazon, eBay, Skroutz.gr, and other stores.">
+  <title>Purchases · Control Center</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/purchases.css">
+  <script defer src="/purchases.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header>
+    <div class="shell bar">
+      <a class="brand" href="index.html"><img src="mark.svg" alt="" width="30" height="30">Control Center</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="/airbnb-report.html">Airbnb</a>
+        <a href="/title.html">Title</a>
+        <a href="/tavros.html">Remodel</a>
+        <a href="/saxon.html">Saxon</a>
+        <a href="/passwords.html">Passwords</a>
+        <a href="/cv.html">CVs</a>
+        <a href="/purchases.html" aria-current="page">Purchases</a>
+      </nav>
+      <div class="utilities">
+        <a class="signout" href="/logout">Sign out</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="page-head purchases-head">
+      <div>
+        <h1>Purchases</h1>
+        <p class="intro">Track orders, delivery status, tracking numbers, and costs across Amazon, eBay, Skroutz.gr, and other stores.</p>
+      </div>
+      <div class="purchases-head-actions">
+        <span id="purchases-summary-pill" class="ai-summary-pill" aria-live="polite">Loading…</span>
+        <button id="add-purchase" type="button" class="primary"><svg aria-hidden="true"><use href="#plus"/></svg>Add order</button>
+      </div>
+    </div>
+
+    <section class="purchases-stats" aria-label="Order summary">
+      <dl class="stat-grid">
+        <div class="stat-card"><dt>Active orders</dt><dd id="stat-active">0</dd></div>
+        <div class="stat-card"><dt>Delivered</dt><dd id="stat-delivered">0</dd></div>
+        <div class="stat-card"><dt>Total spend</dt><dd id="stat-spend">€0.00</dd></div>
+        <div class="stat-card"><dt>All orders</dt><dd id="stat-total">0</dd></div>
+      </dl>
+    </section>
+
+    <section class="purchases-panel" aria-labelledby="purchases-list-heading">
+      <div class="purchases-toolbar">
+        <h2 id="purchases-list-heading" class="sr-only">Order list</h2>
+        <label class="purchases-search">
+          <svg aria-hidden="true"><use href="#search"/></svg>
+          <input id="purchases-query" type="search" placeholder="Search item, store, order #, tracking #, or notes…" autocomplete="off">
+        </label>
+        <div class="purchases-filters-wrap">
+          <div class="store-filters" role="group" aria-label="Filter by store">
+            <button type="button" class="store-filter" data-store="all" aria-pressed="true">All</button>
+            <button type="button" class="store-filter" data-store="amazon" aria-pressed="false">Amazon</button>
+            <button type="button" class="store-filter" data-store="ebay" aria-pressed="false">eBay</button>
+            <button type="button" class="store-filter" data-store="skroutz" aria-pressed="false">Skroutz.gr</button>
+            <button type="button" class="store-filter" data-store="other" aria-pressed="false">Other</button>
+          </div>
+          <select id="status-filter" class="status-filter" aria-label="Filter by status">
+            <option value="all">All statuses</option>
+            <option value="active">Active only</option>
+            <option value="ordered">Ordered</option>
+            <option value="shipped">Shipped</option>
+            <option value="in_transit">In transit</option>
+            <option value="out_for_delivery">Out for delivery</option>
+            <option value="delivered">Delivered</option>
+            <option value="returned">Returned</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="purchases-status" class="purchases-status" role="status" hidden></p>
+      <div id="purchases-grid" class="purchases-grid"></div>
+      <div id="purchases-empty" class="purchases-empty" hidden>
+        <p id="purchases-empty-text">No orders tracked yet.</p>
+      </div>
+    </section>
+  </main>
+
+  <template id="purchase-card-tpl">
+    <article class="purchase-card">
+      <div class="purchase-card-top">
+        <div class="purchase-badges">
+          <span class="store-badge"></span>
+          <span class="status-badge"></span>
+        </div>
+        <span class="purchase-cost"></span>
+      </div>
+
+      <h3 class="purchase-item"></h3>
+
+      <dl class="purchase-meta-grid">
+        <div class="meta-cell meta-order-date" hidden><dt>Ordered</dt><dd></dd></div>
+        <div class="meta-cell meta-expected-date" hidden><dt>Expected</dt><dd></dd></div>
+        <div class="meta-cell meta-order-number" hidden><dt>Order #</dt><dd><code></code></dd></div>
+      </dl>
+
+      <div class="tracking-row" hidden>
+        <span class="tracking-label">Tracking</span>
+        <div class="tracking-control">
+          <code class="tracking-code"></code>
+          <div class="tracking-btns">
+            <button type="button" class="mini-btn copy-tracking" aria-label="Copy tracking number">
+              <svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span>
+            </button>
+            <a class="mini-btn track-link" target="_blank" rel="noopener noreferrer">
+              <span>Track</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <p class="purchase-notes" hidden></p>
+
+      <div class="purchase-card-foot">
+        <select class="quick-status" aria-label="Update order status">
+          <option value="ordered">Ordered</option>
+          <option value="shipped">Shipped</option>
+          <option value="in_transit">In transit</option>
+          <option value="out_for_delivery">Out for delivery</option>
+          <option value="delivered">Delivered</option>
+          <option value="returned">Returned</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <div class="foot-actions">
+          <a class="mini-btn order-link" target="_blank" rel="noopener noreferrer" hidden>
+            <span>Order</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <button type="button" class="mini-btn edit-purchase">Edit</button>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <dialog id="purchase-dialog" aria-labelledby="purchase-dialog-title">
+    <form id="purchase-form">
+      <div class="heading">
+        <h2 id="purchase-dialog-title">Add order</h2>
+        <button type="button" class="icon" id="purchase-cancel" aria-label="Close dialog"><svg><use href="#close"/></svg></button>
+      </div>
+      <p id="purchase-dialog-error" class="purchase-dialog-error" role="alert" hidden></p>
+      <fieldset class="purchase-fieldset">
+        <label>Item / order description
+          <input id="p-item" name="item" maxlength="160" required autocomplete="off" placeholder="e.g. USB-C Dock, Coffee Grinder, Studio Headphones">
+        </label>
+        <div class="field-row">
+          <label>Store
+            <select id="p-store" name="store">
+              <option value="amazon">Amazon</option>
+              <option value="ebay">eBay</option>
+              <option value="skroutz">Skroutz.gr</option>
+              <option value="other">Other store</option>
+            </select>
+          </label>
+          <label>Status
+            <select id="p-status" name="status">
+              <option value="ordered">Ordered</option>
+              <option value="shipped">Shipped</option>
+              <option value="in_transit">In transit</option>
+              <option value="out_for_delivery">Out for delivery</option>
+              <option value="delivered">Delivered</option>
+              <option value="returned">Returned</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </label>
+        </div>
+        <label id="p-store-other-wrap" hidden>Store name
+          <input id="p-store-other" name="store_other" maxlength="80" autocomplete="off" placeholder="e.g. Plaisio, Public, IKEA, AliExpress">
+        </label>
+        <div class="field-row">
+          <label>Cost
+            <input id="p-cost" name="cost" type="number" min="0" max="999999.99" step="0.01" placeholder="0.00">
+          </label>
+          <label>Currency
+            <select id="p-currency" name="currency">
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </label>
+        </div>
+        <div class="field-row">
+          <label>Order date
+            <input id="p-order-date" name="order_date" type="date">
+          </label>
+          <label>Expected delivery
+            <input id="p-expected-date" name="expected_date" type="date">
+          </label>
+        </div>
+        <div class="field-row">
+          <label>Order number (optional)
+            <input id="p-order-number" name="order_number" maxlength="80" autocomplete="off" placeholder="e.g. 402-1234567-8901234">
+          </label>
+          <label>Tracking number (optional)
+            <input id="p-tracking-number" name="tracking_number" maxlength="120" autocomplete="off" placeholder="e.g. 1Z999AA10123456784">
+          </label>
+        </div>
+        <div class="field-row">
+          <label>Tracking URL (optional)
+            <input id="p-tracking-url" name="tracking_url" type="url" maxlength="500" placeholder="https://… (auto-tracked if blank)">
+          </label>
+          <label>Order page URL (optional)
+            <input id="p-order-url" name="order_url" type="url" maxlength="500" placeholder="https://…">
+          </label>
+        </div>
+        <label>Notes (optional)
+          <textarea id="p-notes" name="notes" rows="2" maxlength="500" placeholder="Courier, locker code, return window, or warranty notes"></textarea>
+        </label>
+      </fieldset>
+      <div class="actions">
+        <button id="purchase-delete" type="button" hidden>Delete</button>
+        <button id="purchase-save" type="submit" class="primary">Save order</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -24,7 +24,8 @@ const files = [
   "index.html", "cv.html", "cv.css", "cv.js", "styles.css", "app.js", "mark.svg", "lake.webp",
   "airbnb.js", "overview-airbnb.js", "report.css", "report.js",
   "tavros.html", "tavros.css", "title.css",
-  "passwords.html", "passwords.css", "passwords.js"
+  "passwords.html", "passwords.css", "passwords.js",
+  "purchases.html", "purchases.css", "purchases.js"
 ];
 const cvPage = await readFile(new URL("cv.html", site), "utf8");
 const cvIds = [...cvPage.matchAll(/class="cv-export" href="\/cv-files\/([a-z0-9-]+)-en\.pdf"/g)].map(match => match[1]);
@@ -74,8 +75,11 @@ async function privatePage(source, destination) {
   const html = await readFile(source, "utf8");
   const marker = '<a href="/passwords.html">Passwords</a>';
   if (!html.includes(marker)) throw new Error("Private page is missing its navigation: " + source);
-  const updated = html.includes('href="/cv.html"') ? html :
+  let updated = html.includes('href="/cv.html"') ? html :
     html.replace(marker, marker + '\n        <a href="/cv.html">CVs</a>');
+  if (!updated.includes('href="/purchases.html"')) {
+    updated = updated.replace('<a href="/cv.html">CVs</a>', '<a href="/cv.html">CVs</a>\n        <a href="/purchases.html">Purchases</a>');
+  }
   await writeFile(destination, updated, { mode: 0o600 });
 }
 const logoFiles = ["logos/claude.svg", "logos/codex.svg", "logos/antigravity.svg", "logos/cursor.svg"];
@@ -202,6 +206,7 @@ const reportHeader = `<header class="report-header">
       <a href="/saxon.html">Saxon</a>
       <a href="/passwords.html">Passwords</a>
       <a href="/cv.html">CVs</a>
+      <a href="/purchases.html">Purchases</a>
     </nav>
     <a class="report-signout" href="/logout">Sign out</a>
   </div>

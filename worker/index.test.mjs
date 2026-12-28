@@ -656,3 +656,125 @@ test("passwords API validation rejects invalid fields, oversized strings and unk
   options.headers["Content-Type"] = "text/plain";
   assert.equal((await submit(options.body)).status, 415);
 });
+
+const purchasesPath = "/api/purchases";
+const samplePurchase = {
+  item: "USB-C Dock",
+  store: "skroutz",
+  store_other: "",
+  status: "shipped",
+  cost_cents: 4990,
+  currency: "EUR",
+  order_date: "2026-12-28",
+  expected_date: "2026-12-31",
+  order_number: "SKR-998877",
+  tracking_number: "ACS123456789GR",
+  tracking_url: "https://www.acscourier.net/track/ACS123456789GR",
+  order_url: "https://www.skroutz.gr/account/orders/998877",
+  notes: "Box Now locker",
+};
+
+function purchasesDb(t) {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("./migrations/0006_purchases.sql", import.meta.url), "utf8"));
+  return {
+    prepare(sql) {
+      const statement = db.prepare(sql);
+      return {
+        all: async () => ({ success: true, results: statement.all() }),
+        bind: (...args) => ({
+          all: async () => ({ success: true, results: statement.all(...args) }),
+          async run() {
+            statement.run(...args);
+            return { success: true };
+          },
+        }),
+      };
+    },
+  };
+}
+
+test("purchases API requires authentication, same-origin mutations, and valid methods", async () => {
+  const { send, login, assets } = fixture();
+  const cookie = session(await login());
+  for (const path of [purchasesPath, `${purchasesPath}/1`]) {
+    for (const options of [{}, withCookie(cookie + "x"), { method: "POST" }, jsonPost(cookie + "x", samplePurchase)]) {
+      const response = await send(path, options);
+      assert.equal(response.status, 401);
+      assert.deepEqual(await response.json(), { error: "Authentication required." });
+    }
+  }
+  for (const value of [undefined, "null", "https://other.test"]) {
+    const options = jsonPost(cookie, samplePurchase);
+    if (value) options.headers.Origin = value;
+    else delete options.headers.Origin;
+    assert.equal((await send(purchasesPath, options)).status, 403);
+    assert.equal((await send(`${purchasesPath}/1`, { ...options, method: "PUT" })).status, 403);
+    const delHeaders = { Cookie: cookie };
+    if (value) delHeaders.Origin = value;
+    assert.equal((await send(`${purchasesPath}/1`, { method: "DELETE", headers: delHeaders })).status, 403);
+  }
+  assert.equal((await send(purchasesPath, { ...withCookie(cookie), method: "DELETE" })).status, 405);
+  assert.equal((await send(`${purchasesPath}/1`, { ...withCookie(cookie), method: "GET" })).status, 405);
+  assert.deepEqual(assets, []);
+});
+
+test("purchases API supports create, list, update, and delete across stores", async t => {
+  const now = Date.UTC(2026, 11, 29, 0, 10, 0);
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const { send, login, assets } = fixture({ AIRBNB_DB: purchasesDb(t) });
+  const cookie = session(await login());
+
+  const initial = await send(purchasesPath, withCookie(cookie));
+  assert.equal(initial.status, 200);
+  assert.deepEqual(await initial.json(), { purchases: [] });
+
+  const created = await send(purchasesPath, jsonPost(cookie, samplePurchase));
+  assert.equal(created.status, 201);
+  const createdBody = await created.json();
+  assert.equal(createdBody.purchase.id, 1);
+  assert.equal(createdBody.purchase.store, "skroutz");
+  assert.equal(createdBody.purchase.cost_cents, 4990);
+
+  t.mock.timers.setTime(now + 60_000);
+  const updatedPayload = { ...samplePurchase, store: "other", store_other: "Plaisio", status: "delivered", cost_cents: 5200 };
+  const updated = await send(`${purchasesPath}/1`, { ...jsonPost(cookie, updatedPayload), method: "PUT" });
+  assert.equal(updated.status, 200);
+  const updatedBody = await updated.json();
+  assert.equal(updatedBody.purchase.store, "other");
+  assert.equal(updatedBody.purchase.store_other, "Plaisio");
+  assert.equal(updatedBody.purchase.status, "delivered");
+  assert.equal(updatedBody.purchase.updated_at, now + 60_000);
+
+  assert.equal((await send(`${purchasesPath}/999`, { ...jsonPost(cookie, updatedPayload), method: "PUT" })).status, 404);
+
+  const deleted = await send(`${purchasesPath}/1`, { method: "DELETE", headers: { Cookie: cookie, Origin: origin } });
+  assert.equal(deleted.status, 200);
+  assert.deepEqual(await deleted.json(), { deleted: 1 });
+  assert.equal((await send(`${purchasesPath}/1`, { method: "DELETE", headers: { Cookie: cookie, Origin: origin } })).status, 404);
+  assert.deepEqual(assets, []);
+});
+
+test("purchases API validation rejects bad stores, statuses, URLs, dates, and unknown keys", async t => {
+  const { send, login } = fixture({ AIRBNB_DB: purchasesDb(t) });
+  const options = jsonPost(session(await login()), samplePurchase);
+  const submit = body => send(purchasesPath, { ...options, body, duplex: "half" });
+  for (const change of [
+    { item: "" },
+    { store: "temu" },
+    { status: "lost" },
+    { cost_cents: -1 },
+    { cost_cents: 12.5 },
+    { currency: "JPY" },
+    { order_date: "29/12/2026" },
+    { tracking_url: "javascript:alert(1)" },
+    { order_url: "ftp://example.test/order" },
+    { extra: true },
+  ]) {
+    assert.equal((await submit(JSON.stringify({ ...samplePurchase, ...change }))).status, 400);
+  }
+  assert.equal((await submit("{")).status, 400);
+  options.headers["Content-Type"] = "text/plain";
+  assert.equal((await submit(options.body)).status, 415);
+});
