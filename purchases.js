@@ -8,16 +8,6 @@
     other: "Other",
   };
 
-  const STATUS_LABELS = {
-    ordered: "Ordered",
-    shipped: "Shipped",
-    in_transit: "In transit",
-    out_for_delivery: "Out for delivery",
-    delivered: "Delivered",
-    returned: "Returned",
-    cancelled: "Cancelled",
-  };
-
   const ACTIVE_STATUSES = new Set(["ordered", "shipped", "in_transit", "out_for_delivery"]);
 
   const summaryPill = document.getElementById("purchases-summary-pill");
@@ -276,7 +266,6 @@
       const copyBtn = node.querySelector(".copy-tracking");
       const trackLink = node.querySelector(".track-link");
       const notesEl = node.querySelector(".purchase-notes");
-      const statusBadge = node.querySelector(".status-badge");
       const quickSelect = node.querySelector(".quick-status");
       const costEl = node.querySelector(".purchase-cost");
       const orderLink = node.querySelector(".order-link");
@@ -320,9 +309,8 @@
         notesEl.textContent = p.notes;
       }
 
-      statusBadge.textContent = STATUS_LABELS[p.status] || p.status;
-      statusBadge.dataset.status = p.status;
       quickSelect.value = p.status;
+      quickSelect.dataset.status = p.status;
       quickSelect.addEventListener("change", () => quickUpdateStatus(p, quickSelect.value, quickSelect));
 
       costEl.textContent = formatMoney(p.cost_cents, p.currency);

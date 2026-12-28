@@ -167,13 +167,13 @@
   color: var(--red);
 }
 
-/* Symmetrical structured list view */
+/* Symmetrical 1-item-per-row list view */
 .purchases-list-head {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 152px 98px 136px;
-  gap: 1rem;
+  grid-template-columns: 108px minmax(0, 1fr) 144px 96px 128px;
+  gap: .85rem;
   align-items: center;
-  padding: .72rem .85rem;
+  padding: .62rem .85rem;
   margin-top: .85rem;
   background: var(--surface-subtle);
   border: 1px solid var(--line);
@@ -193,6 +193,7 @@
 .purchases-list {
   display: flex;
   flex-direction: column;
+  width: 100%;
   border: 1px solid var(--line);
   border-top: 0;
   border-radius: 0 0 12px 12px;
@@ -202,10 +203,11 @@
 
 .purchase-row {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 152px 98px 136px;
-  gap: 1rem;
+  grid-template-columns: 108px minmax(0, 1fr) 144px 96px 128px;
+  gap: .85rem;
   align-items: center;
-  padding: .95rem .85rem;
+  width: 100%;
+  padding: .72rem .85rem;
   border-bottom: 1px solid var(--line);
   transition: background-color .14s ease;
 }
@@ -304,66 +306,51 @@
 
 .col-status {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: .4rem;
-}
-
-.status-badge {
-  display: inline-flex;
   align-items: center;
-  padding: .2rem .58rem;
-  border-radius: 999px;
-  font-size: .73rem;
-  font-weight: 680;
-  letter-spacing: .01em;
-  border: 1px solid transparent;
-  white-space: nowrap;
 }
 
-/* Status tints */
-.status-badge[data-status="ordered"] {
+.quick-status {
+  width: 100%;
+  height: 2rem;
+  padding: 0 .55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: .77rem;
+  font-weight: 680;
+  color: var(--ink);
+}
+
+.quick-status[data-status="ordered"] {
   background: #eff2f5;
   color: #3d4b57;
   border-color: #d3dbe2;
 }
 
-.status-badge[data-status="shipped"],
-.status-badge[data-status="in_transit"] {
+.quick-status[data-status="shipped"],
+.quick-status[data-status="in_transit"] {
   background: #e9f2ff;
   color: #1552a6;
   border-color: #c2dafc;
 }
 
-.status-badge[data-status="out_for_delivery"] {
+.quick-status[data-status="out_for_delivery"] {
   background: var(--amber-soft);
   color: var(--amber);
   border-color: #eed4a4;
 }
 
-.status-badge[data-status="delivered"] {
+.quick-status[data-status="delivered"] {
   background: var(--soft);
   color: var(--green);
   border-color: #cde0d1;
 }
 
-.status-badge[data-status="returned"],
-.status-badge[data-status="cancelled"] {
+.quick-status[data-status="returned"],
+.quick-status[data-status="cancelled"] {
   background: var(--red-soft);
   color: var(--red);
   border-color: #eec9c6;
-}
-
-.quick-status {
-  width: 100%;
-  height: 1.9rem;
-  padding: 0 .45rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 7px;
-  background: var(--surface);
-  font-size: .76rem;
-  font-weight: 600;
-  color: var(--ink);
 }
 
 .col-cost {
