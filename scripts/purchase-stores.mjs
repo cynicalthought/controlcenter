@@ -129,8 +129,10 @@ export function toPurchase(source, row, now = new Date()) {
   return purchase;
 }
 
+const LATEST = /(?:^| · )Latest: [\s\S]*$/;
+
 function withLatest(notes, latest) {
-  const kept = notes.replace(/(?:^| · )Latest: [\s\S]*$/, "");
+  const kept = notes.replace(LATEST, "");
   return `${kept}${kept ? " · " : ""}Latest: ${latest}`.slice(0, 500);
 }
 
@@ -151,6 +153,8 @@ export function mergePurchase(saved, found) {
       (found.status === "in_transit" && current.status === "out_for_delivery")) body.status = found.status;
   if (found.expected_date) body.expected_date = found.expected_date;
   for (const field of ["tracking_number", "tracking_url"]) if (found[field]) body[field] = found[field];
-  if (found.latest) body.notes = withLatest(body.notes, found.latest);
+  // The last courier update means nothing once an order is finished.
+  if (FINAL.has(body.status)) body.notes = body.notes.replace(LATEST, "");
+  else if (found.latest) body.notes = withLatest(body.notes, found.latest);
   return FIELDS.some(field => body[field] !== (current[field] ?? "")) ? { method: "PUT", id: current.id, body } : null;
 }

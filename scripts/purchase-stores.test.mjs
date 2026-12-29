@@ -74,5 +74,7 @@ test("merging adds once, keeps saved details and never reopens or reverses an or
     ["PUT", 7, "in_transit", "My name", 1, "TRACK1", "Mine · Latest: Hub"]);
   assert.equal(mergePurchase([{ ...saved, ...change.body }], { ...found, latest: "Hub" }), null);
   assert.equal(mergePurchase([{ ...saved, status: "delivered" }], found), null);
+  const done = mergePurchase([{ ...saved, notes: "Mine · Latest: Hub" }], { ...found, status: "delivered", latest: "Left" });
+  assert.deepEqual([done.body.status, done.body.notes], ["delivered", "Mine"]);
   assert.equal(mergePurchase([{ ...found, id: 7, status: "shipped" }], { ...found, status: "ordered" }), null);
 });
