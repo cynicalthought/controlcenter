@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Track orders, delivery status, tracking numbers, and purchase costs across Amazon, eBay, Skroutz.gr, and other stores.">
+  <meta name="description" content="Track orders, delivery status, tracking numbers, and purchase costs across Amazon, eBay, Skroutz.gr, Kotsovolos, and other stores.">
   <title>Purchases · Control Center</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/purchases.css?v=2">
-  <script defer src="/purchases.js?v=2"></script>
+  <link rel="stylesheet" href="/purchases.css?v=3">
+  <script defer src="/purchases.js?v=3"></script>
 </head>
 <body>
   <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
@@ -42,7 +42,7 @@
     <div class="page-head purchases-head">
       <div>
         <h1>Purchases</h1>
-        <p class="intro">Track orders, delivery status, tracking numbers, and costs across Amazon, eBay, Skroutz.gr, and other stores.</p>
+        <p class="intro">Orders, delivery status, tracking numbers, and costs across Amazon, eBay, Skroutz.gr, Kotsovolos, and other stores.</p>
       </div>
       <div class="purchases-head-actions">
         <span id="purchases-summary-pill" class="ai-summary-pill" aria-live="polite">Loading…</span>
@@ -54,8 +54,8 @@
       <dl class="stat-grid">
         <div class="stat-card"><dt>Active orders</dt><dd id="stat-active">0</dd></div>
         <div class="stat-card"><dt>Delivered</dt><dd id="stat-delivered">0</dd></div>
-        <div class="stat-card"><dt>Total spend</dt><dd id="stat-spend">€0.00</dd></div>
-        <div class="stat-card"><dt>All orders</dt><dd id="stat-total">0</dd></div>
+        <div class="stat-card"><dt>Spend (EUR)</dt><dd id="stat-spend-eur">€0.00</dd></div>
+        <div class="stat-card"><dt>Spend (GBP)</dt><dd id="stat-spend-gbp">£0.00</dd></div>
       </dl>
     </section>
 
@@ -90,19 +90,33 @@
       </div>
 
       <p id="purchases-status" class="purchases-status" role="status" hidden></p>
-      <div id="purchases-list-head" class="purchases-list-head" aria-hidden="true">
-        <span>Store</span>
-        <span>Item &amp; tracking</span>
-        <span>Status</span>
-        <span class="col-cost">Cost</span>
-        <span class="col-actions">Actions</span>
-      </div>
-      <div id="purchases-list" class="purchases-list" role="list"></div>
+      <div id="purchases-groups" class="purchases-groups"></div>
       <div id="purchases-empty" class="purchases-empty" hidden>
         <p id="purchases-empty-text">No orders tracked yet.</p>
       </div>
     </section>
   </main>
+
+  <template id="purchase-group-tpl">
+    <div class="purchase-group">
+      <div class="purchase-group-head">
+        <div class="purchase-group-title">
+          <h3 class="group-name"></h3>
+          <span class="group-count"></span>
+        </div>
+        <span class="group-subtotal"></span>
+      </div>
+      <div class="purchases-list-head" aria-hidden="true">
+        <span>Store</span>
+        <span>Item &amp; tracking</span>
+        <span>Date</span>
+        <span>Status</span>
+        <span class="col-cost">Cost</span>
+        <span class="col-actions">Actions</span>
+      </div>
+      <div class="purchases-list" role="list"></div>
+    </div>
+  </template>
 
   <template id="purchase-row-tpl">
     <article class="purchase-row" role="listitem">
@@ -114,18 +128,25 @@
       </div>
 
       <div class="col-details">
-        <h3 class="purchase-item"></h3>
-        <div class="purchase-meta-line"></div>
-        <div class="tracking-inline" hidden>
-          <code class="tracking-code"></code>
-          <button type="button" class="mini-btn copy-tracking" aria-label="Copy tracking number">
-            <svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span>
-          </button>
-          <a class="mini-btn track-link" target="_blank" rel="noopener noreferrer">
-            <span>Track</span><svg aria-hidden="true"><use href="#arrow"/></svg>
-          </a>
+        <h4 class="purchase-item"></h4>
+        <div class="purchase-sub-row">
+          <span class="order-num-chip" hidden></span>
+          <div class="tracking-inline" hidden>
+            <code class="tracking-code" hidden></code>
+            <button type="button" class="mini-btn copy-tracking" aria-label="Copy tracking number" hidden>
+              <svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span>
+            </button>
+            <a class="mini-btn track-link" target="_blank" rel="noopener noreferrer">
+              <span>Track</span><svg aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+          </div>
         </div>
         <p class="purchase-notes" hidden></p>
+      </div>
+
+      <div class="col-date">
+        <span class="date-primary"></span>
+        <span class="date-secondary" hidden></span>
       </div>
 
       <div class="col-status">
@@ -186,7 +207,7 @@
           </label>
         </div>
         <label id="p-store-other-wrap" hidden>Store name
-          <input id="p-store-other" name="store_other" maxlength="80" autocomplete="off" placeholder="e.g. Plaisio, Public, IKEA, AliExpress">
+          <input id="p-store-other" name="store_other" maxlength="80" autocomplete="off" placeholder="e.g. Kotsovolos, Plaisio, Public, IKEA">
         </label>
         <div class="field-row">
           <label>Cost
@@ -204,7 +225,7 @@
           <label>Order date
             <input id="p-order-date" name="order_date" type="date">
           </label>
-          <label>Expected delivery
+          <label>Expected / delivered date
             <input id="p-expected-date" name="expected_date" type="date">
           </label>
         </div>

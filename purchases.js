@@ -8,14 +8,6 @@
     other: "Other",
   };
 
-  const ACTIVE_STATUSES = new Set(["ordered", "shipped", "in_transit", "out_for_delivery"]);
-
-  const summaryPill = document.getElementById("purchases-summary-pill");
-  const statActive = document.getElementById("stat-active");
-  const statDelivered = document.getElementById("stat-delivered");
-  const statSpend = document.getElementById("stat-spend");
-  const statTotal = document.getElementById("stat-total");
-
   const STORE_LOGOS = {
     amazon: { src: "/logos/amazon.svg", alt: "Amazon" },
     ebay: { src: "/logos/ebay.svg", alt: "eBay" },
@@ -23,14 +15,23 @@
     kotsovolos: { src: "/logos/kotsovolos.svg", alt: "Kotsovolos" },
   };
 
+  const ACTIVE_STATUSES = new Set(["ordered", "shipped", "in_transit", "out_for_delivery"]);
+  const CLOSED_STATUSES = new Set(["cancelled", "returned"]);
+
+  const summaryPill = document.getElementById("purchases-summary-pill");
+  const statActive = document.getElementById("stat-active");
+  const statDelivered = document.getElementById("stat-delivered");
+  const statSpendEur = document.getElementById("stat-spend-eur");
+  const statSpendGbp = document.getElementById("stat-spend-gbp");
+
   const statusBanner = document.getElementById("purchases-status");
-  const listHeadEl = document.getElementById("purchases-list-head");
-  const listEl = document.getElementById("purchases-list");
+  const groupsEl = document.getElementById("purchases-groups");
   const emptyEl = document.getElementById("purchases-empty");
   const emptyTextEl = document.getElementById("purchases-empty-text");
   const queryEl = document.getElementById("purchases-query");
   const storeButtons = Array.from(document.querySelectorAll(".store-filter"));
   const statusFilterEl = document.getElementById("status-filter");
+  const groupTpl = document.getElementById("purchase-group-tpl");
   const rowTpl = document.getElementById("purchase-row-tpl");
 
   const dialog = document.getElementById("purchase-dialog");
@@ -73,17 +74,35 @@
     return fmt.format((cents || 0) / 100);
   }
 
-  function formatDate(iso) {
+  function formatShortDate(iso) {
     if (!iso) return "";
     const parts = iso.split("-");
     if (parts.length !== 3) return iso;
     const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { dateStyle: "medium" });
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function formatCompactDate(iso) {
+    if (!iso) return "";
+    const parts = iso.split("-");
+    if (parts.length !== 3) return iso;
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
   }
 
   function storeDisplay(p) {
     if (p.store === "other" && p.store_other) return p.store_other;
     return STORE_LABELS[p.store] || "Other";
+  }
+
+  function isKotsovolos(p) {
+    return p.store === "other" && /kotsovolos|κωτσόβολος/i.test(p.store_other || "");
+  }
+
+  function storeLogoFor(p) {
+    if (STORE_LOGOS[p.store]) return STORE_LOGOS[p.store];
+    if (isKotsovolos(p)) return STORE_LOGOS.kotsovolos;
+    return null;
   }
 
   function setStatus(message, tone = "") {
@@ -125,46 +144,42 @@
     }, 1800);
   }
 
+  function summarizeTotals(list) {
+    const totals = { EUR: 0, GBP: 0, USD: 0 };
+    for (const p of list) {
+      if (CLOSED_STATUSES.has(p.status)) continue;
+      if (totals[p.currency] !== undefined) totals[p.currency] += p.cost_cents || 0;
+    }
+    return totals;
+  }
+
+  function formatTotalsLine(totals) {
+    return Object.entries(totals)
+      .filter(([, cents]) => cents > 0)
+      .map(([cur, cents]) => formatMoney(cents, cur))
+      .join(" · ");
+  }
+
   function updateStats() {
     const active = purchases.filter(p => ACTIVE_STATUSES.has(p.status)).length;
     const delivered = purchases.filter(p => p.status === "delivered").length;
-    const totals = { EUR: 0, GBP: 0, USD: 0 };
-    for (const p of purchases) {
-      if (p.status === "cancelled" || p.status === "returned") continue;
-      if (totals[p.currency] !== undefined) totals[p.currency] += p.cost_cents || 0;
-    }
+    const totals = summarizeTotals(purchases);
 
     statActive.textContent = String(active);
     statDelivered.textContent = String(delivered);
-    statTotal.textContent = String(purchases.length);
-
-    const spendParts = Object.entries(totals)
-      .filter(([, cents]) => cents > 0)
-      .map(([cur, cents]) => formatMoney(cents, cur));
-    statSpend.textContent = spendParts.length ? spendParts.join(" · ") : formatMoney(0, "EUR");
+    statSpendEur.textContent = formatMoney(totals.EUR, "EUR");
+    statSpendGbp.textContent = formatMoney(totals.GBP, "GBP");
 
     if (purchases.length === 0) {
       summaryPill.textContent = "No orders yet";
       summaryPill.removeAttribute("data-state");
     } else if (active > 0) {
-      summaryPill.textContent = `${active} active ${active === 1 ? "order" : "orders"}`;
+      summaryPill.textContent = `${active} active · ${purchases.length} total`;
       summaryPill.dataset.state = "limited";
     } else {
       summaryPill.textContent = `${purchases.length} ${purchases.length === 1 ? "order" : "orders"} · all delivered`;
       summaryPill.removeAttribute("data-state");
     }
-  }
-
-  function storeLogoFor(p) {
-    if (STORE_LOGOS[p.store]) return STORE_LOGOS[p.store];
-    if (p.store === "other" && /kotsovolos|κωτσόβολος/i.test(p.store_other || "")) {
-      return STORE_LOGOS.kotsovolos;
-    }
-    return null;
-  }
-
-  function isKotsovolos(p) {
-    return p.store === "other" && /kotsovolos|κωτσόβολος/i.test(p.store_other || "");
   }
 
   function filteredPurchases() {
@@ -188,9 +203,6 @@
 
   function sortPurchases(list) {
     return list.sort((a, b) => {
-      const aDone = ACTIVE_STATUSES.has(a.status) ? 0 : 1;
-      const bDone = ACTIVE_STATUSES.has(b.status) ? 0 : 1;
-      if (aDone !== bDone) return aDone - bDone;
       if (a.order_date !== b.order_date) return (b.order_date || "").localeCompare(a.order_date || "");
       return (b.updated_at - a.updated_at) || (b.id - a.id);
     });
@@ -230,100 +242,126 @@
       render();
     } catch (error) {
       selectEl.value = purchase.status;
+      selectEl.dataset.status = purchase.status;
       setStatus(error.message || "Could not update status.", "error");
     } finally {
       selectEl.disabled = false;
     }
   }
 
+  function buildRow(p) {
+    const node = rowTpl.content.cloneNode(true);
+    const logoImg = node.querySelector(".store-logo-img");
+    const logoFallback = node.querySelector(".store-logo-fallback");
+    const itemEl = node.querySelector(".purchase-item");
+    const orderNumChip = node.querySelector(".order-num-chip");
+    const trackingInline = node.querySelector(".tracking-inline");
+    const trackingCode = node.querySelector(".tracking-code");
+    const copyBtn = node.querySelector(".copy-tracking");
+    const trackLink = node.querySelector(".track-link");
+    const notesEl = node.querySelector(".purchase-notes");
+    const datePrimary = node.querySelector(".date-primary");
+    const dateSecondary = node.querySelector(".date-secondary");
+    const quickSelect = node.querySelector(".quick-status");
+    const costEl = node.querySelector(".purchase-cost");
+    const orderLink = node.querySelector(".order-link");
+    const editBtn = node.querySelector(".edit-purchase");
+
+    const logo = storeLogoFor(p);
+    if (logo) {
+      logoImg.hidden = false;
+      logoImg.src = logo.src;
+      logoImg.alt = logo.alt;
+    } else {
+      logoFallback.hidden = false;
+      logoFallback.textContent = storeDisplay(p);
+    }
+
+    itemEl.textContent = p.item;
+
+    if (p.order_number) {
+      orderNumChip.hidden = false;
+      orderNumChip.textContent = `#${p.order_number}`;
+    }
+
+    if (p.tracking_number || p.tracking_url) {
+      trackingInline.hidden = false;
+      if (p.tracking_number) {
+        trackingCode.hidden = false;
+        trackingCode.textContent = p.tracking_number;
+        copyBtn.hidden = false;
+        copyBtn.addEventListener("click", () => copyText(p.tracking_number, copyBtn));
+      }
+      trackLink.href = p.tracking_url || `https://parcelsapp.com/en/tracking/${encodeURIComponent(p.tracking_number)}`;
+    }
+
+    if (p.notes) {
+      notesEl.hidden = false;
+      notesEl.textContent = p.notes;
+    }
+
+    datePrimary.textContent = p.order_date ? formatShortDate(p.order_date) : "—";
+    if (p.expected_date) {
+      dateSecondary.hidden = false;
+      const prefix = p.status === "delivered" ? "Del." : "Est.";
+      dateSecondary.textContent = `${prefix} ${formatCompactDate(p.expected_date)}`;
+    }
+
+    quickSelect.value = p.status;
+    quickSelect.dataset.status = p.status;
+    quickSelect.addEventListener("change", () => quickUpdateStatus(p, quickSelect.value, quickSelect));
+
+    costEl.textContent = formatMoney(p.cost_cents, p.currency);
+
+    if (p.order_url) {
+      orderLink.hidden = false;
+      orderLink.href = p.order_url;
+    }
+
+    editBtn.addEventListener("click", () => openDialog(p));
+    return node;
+  }
+
   function render() {
     updateStats();
     const list = filteredPurchases();
-    listEl.replaceChildren();
+    groupsEl.replaceChildren();
 
     if (list.length === 0) {
-      if (listHeadEl) listHeadEl.hidden = true;
-      listEl.hidden = true;
+      groupsEl.hidden = true;
       emptyEl.hidden = false;
       emptyTextEl.textContent = purchases.length === 0
         ? "No orders tracked yet. Select “Add order” to add your first purchase from Amazon, eBay, Skroutz.gr, or any other store."
         : "No orders match your current filter.";
       return;
     }
-    if (listHeadEl) listHeadEl.hidden = false;
-    listEl.hidden = false;
+    groupsEl.hidden = false;
     emptyEl.hidden = true;
 
+    const groups = [
+      { key: "active", title: "Active & in transit", items: list.filter(p => ACTIVE_STATUSES.has(p.status)) },
+      { key: "delivered", title: "Delivered", items: list.filter(p => p.status === "delivered") },
+      { key: "closed", title: "Cancelled & returned", items: list.filter(p => CLOSED_STATUSES.has(p.status)) },
+    ];
+
     const frag = document.createDocumentFragment();
-    for (const p of list) {
-      const node = rowTpl.content.cloneNode(true);
-      const logoImg = node.querySelector(".store-logo-img");
-      const logoFallback = node.querySelector(".store-logo-fallback");
-      const itemEl = node.querySelector(".purchase-item");
-      const metaLine = node.querySelector(".purchase-meta-line");
-      const trackingInline = node.querySelector(".tracking-inline");
-      const trackingCode = node.querySelector(".tracking-code");
-      const copyBtn = node.querySelector(".copy-tracking");
-      const trackLink = node.querySelector(".track-link");
-      const notesEl = node.querySelector(".purchase-notes");
-      const quickSelect = node.querySelector(".quick-status");
-      const costEl = node.querySelector(".purchase-cost");
-      const orderLink = node.querySelector(".order-link");
-      const editBtn = node.querySelector(".edit-purchase");
+    for (const g of groups) {
+      if (g.items.length === 0) continue;
+      const gNode = groupTpl.content.cloneNode(true);
+      const wrap = gNode.querySelector(".purchase-group");
+      wrap.dataset.group = g.key;
+      gNode.querySelector(".group-name").textContent = g.title;
+      gNode.querySelector(".group-count").textContent = String(g.items.length);
+      const sub = formatTotalsLine(summarizeTotals(g.items));
+      gNode.querySelector(".group-subtotal").textContent = g.key === "closed" ? "Excluded from spend" : sub;
 
-      const logo = storeLogoFor(p);
-      if (logo) {
-        logoImg.hidden = false;
-        logoImg.src = logo.src;
-        logoImg.alt = logo.alt;
-      } else {
-        logoFallback.hidden = false;
-        logoFallback.textContent = storeDisplay(p);
+      const listContainer = gNode.querySelector(".purchases-list");
+      for (const p of g.items) {
+        listContainer.appendChild(buildRow(p));
       }
-
-      itemEl.textContent = p.item;
-
-      const metaParts = [];
-      if (p.order_date) metaParts.push(`Ordered ${formatDate(p.order_date)}`);
-      if (p.expected_date) {
-        const label = p.status === "delivered" ? "Delivered" : "Est.";
-        metaParts.push(`${label} ${formatDate(p.expected_date)}`);
-      }
-      if (p.order_number) metaParts.push(`#${p.order_number}`);
-      metaLine.textContent = metaParts.join(" · ");
-
-      if (p.tracking_number || p.tracking_url) {
-        trackingInline.hidden = false;
-        if (p.tracking_number) {
-          trackingCode.textContent = p.tracking_number;
-          copyBtn.addEventListener("click", () => copyText(p.tracking_number, copyBtn));
-        } else {
-          trackingCode.hidden = true;
-          copyBtn.hidden = true;
-        }
-        trackLink.href = p.tracking_url || `https://parcelsapp.com/en/tracking/${encodeURIComponent(p.tracking_number)}`;
-      }
-
-      if (p.notes) {
-        notesEl.hidden = false;
-        notesEl.textContent = p.notes;
-      }
-
-      quickSelect.value = p.status;
-      quickSelect.dataset.status = p.status;
-      quickSelect.addEventListener("change", () => quickUpdateStatus(p, quickSelect.value, quickSelect));
-
-      costEl.textContent = formatMoney(p.cost_cents, p.currency);
-
-      if (p.order_url) {
-        orderLink.hidden = false;
-        orderLink.href = p.order_url;
-      }
-
-      editBtn.addEventListener("click", () => openDialog(p));
-      frag.appendChild(node);
+      frag.appendChild(gNode);
     }
-    listEl.appendChild(frag);
+    groupsEl.appendChild(frag);
   }
 
   function syncStoreOtherVisibility() {
@@ -376,7 +414,7 @@
         storeInput.value = activeStore !== "all" ? activeStore : "amazon";
       }
       statusInput.value = "ordered";
-      currencyInput.value = storeInput.value === "skroutz" ? "EUR" : "EUR";
+      currencyInput.value = "EUR";
       orderDateInput.value = todayIso();
     }
 
