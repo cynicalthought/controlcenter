@@ -778,3 +778,32 @@ test("purchases API validation rejects bad stores, statuses, URLs, dates, and un
   options.headers["Content-Type"] = "text/plain";
   assert.equal((await submit(options.body)).status, 415);
 });
+
+test("store checks require a session and same origin, and keep the last success", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("./migrations/0007_purchase_sync.sql", import.meta.url), "utf8"));
+  const { send, login } = fixture({ AIRBNB_DB: {
+    prepare(sql) {
+      const statement = db.prepare(sql);
+      return {
+        all: async () => ({ success: true, results: statement.all().map(row => ({ ...row })) }),
+        bind: (...args) => ({ run: async () => { statement.run(...args); return { success: true }; } }),
+      };
+    },
+  } });
+  const path = "/api/purchase-sync";
+  assert.equal((await send(path)).status, 401);
+  const cookie = session(await login());
+  const foreign = jsonPost(cookie, { source: "ebay", ok: true });
+  foreign.headers.Origin = "https://other.test";
+  assert.equal((await send(path, foreign)).status, 403);
+  for (const value of [{ source: "temu", ok: true }, { source: "ebay", ok: 1 }, { source: "ebay" }, null]) {
+    assert.equal((await send(path, jsonPost(cookie, value))).status, 400);
+  }
+  assert.equal((await send(path, jsonPost(cookie, { source: "ebay", ok: true }))).status, 200);
+  assert.equal((await send(path, jsonPost(cookie, { source: "ebay", ok: false }))).status, 200);
+  const [row] = (await (await send(path, withCookie(cookie))).json()).sources;
+  assert.equal(row.ok, 0);
+  assert.ok(row.last_ok_at > 0);
+});

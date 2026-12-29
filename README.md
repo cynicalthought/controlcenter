@@ -69,3 +69,8 @@ node scripts/sync-ai-usage.mjs
 
 The private file is `~/Control Center Private/ai-usage-sync.env` and contains `SITE_URL` and `SITE_PASSWORD`. A LaunchAgent reruns the same script about once a minute. Manual timer controls remain only as a fallback when no live snapshot is stored. Apply the `0003_ai_usage` migration before deploying this change.
 
+## Purchases sync
+
+A scheduled T3 Code task checks Skroutz.gr, eBay.co.uk, Amazon.co.uk and Amazon.de in the app's signed-in browser. `node scripts/sync-purchases.mjs plan` prints the page and read-only expression for each store. The results go in a JSON file, and `node scripts/sync-purchases.mjs apply <file>` adds new orders and updates open ones. It matches on order number, keeps saved names, costs and notes, and leaves finished orders alone. The Purchases page shows when the stores were last checked and names any that could not be read. Kotsovolos is not covered because its sign-in expires quickly.
+
+Order details never go in Git. The script signs in with the same private file as the AI usage sync.

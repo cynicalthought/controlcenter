@@ -7,6 +7,8 @@ const TIMERS_PATH = "/api/ai-timers";
 const USAGE_PATH = "/api/ai-usage";
 const PASSWORDS_PATH = "/api/passwords";
 const PURCHASES_PATH = "/api/purchases";
+const PURCHASE_SYNC_PATH = "/api/purchase-sync";
+const PURCHASE_SOURCES = new Set(["amazon_uk", "amazon_de", "ebay", "skroutz"]);
 const VAULT_KINDS = new Set(["api_key", "password"]);
 const VAULT_FIELDS = new Set(["label", "kind", "service", "username", "secret", "notes"]);
 const PURCHASE_STORES = new Set(["amazon", "ebay", "skroutz", "other"]);
@@ -597,6 +599,34 @@ async function purchaseEntries(request, env, origin, id) {
   return Response.json({ purchase: result.results[0] });
 }
 
+// Records when each store was last checked, so a store that needs a new sign-in is visible.
+async function purchaseSync(request, db, origin) {
+  if (request.method === "GET") {
+    const result = await db.prepare("SELECT source, ok, checked_at, last_ok_at FROM purchase_sync ORDER BY source").all();
+    if (result?.success !== true || !Array.isArray(result.results)) return unavailable(true);
+    return Response.json({ sources: result.results });
+  }
+  if (request.method !== "POST") return apiError(405, "Method not allowed.", { Allow: "GET, POST" });
+  if (request.headers.get("Origin") !== origin) return apiError(403, "Forbidden.");
+  if (mediaType(request) !== "application/json") return apiError(415, "Expected JSON.");
+  const body = await readBoundedBody(request);
+  if (!body) return apiError(413, "Request too large.");
+  let value;
+  try {
+    value = JSON.parse(decoder.decode(body));
+  } catch {
+    return apiError(400, "Invalid JSON.");
+  }
+  if (!value || typeof value !== "object" || Object.keys(value).length !== 2 ||
+      !PURCHASE_SOURCES.has(value.source) || typeof value.ok !== "boolean") return apiError(400, "Invalid check.");
+  const now = Date.now();
+  const result = await db.prepare(`INSERT INTO purchase_sync (source, ok, checked_at, last_ok_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT (source) DO UPDATE SET ok = excluded.ok, checked_at = excluded.checked_at,
+        last_ok_at = COALESCE(excluded.last_ok_at, purchase_sync.last_ok_at)`)
+    .bind(value.source, value.ok ? 1 : 0, now, value.ok ? now : null).run();
+  return result?.success === true ? Response.json({ source: value.source, ok: value.ok, checked_at: now }) : unavailable(true);
+}
+
 async function vaultEntries(request, env, origin, id) {
   const db = env.AIRBNB_DB;
   if (id === null) {
@@ -699,7 +729,7 @@ function unavailable(api = false) {
 function isApiPath(pathname) {
   return pathname === MONTHS_PATH || pathname === TIMERS_PATH || pathname === USAGE_PATH ||
     pathname === PASSWORDS_PATH || passwordIdFromPath(pathname) !== null ||
-    pathname === PURCHASES_PATH || purchaseIdFromPath(pathname) !== null;
+    pathname === PURCHASE_SYNC_PATH || pathname === PURCHASES_PATH || purchaseIdFromPath(pathname) !== null;
 }
 
 async function route(request, env, { pathname, origin, protocol }) {
@@ -729,6 +759,7 @@ async function route(request, env, { pathname, origin, protocol }) {
   if (pathname === PASSWORDS_PATH) return vaultEntries(request, env, origin, null);
   const passwordId = passwordIdFromPath(pathname);
   if (passwordId !== null) return vaultEntries(request, env, origin, passwordId);
+  if (pathname === PURCHASE_SYNC_PATH) return purchaseSync(request, env.AIRBNB_DB, origin);
   if (pathname === PURCHASES_PATH) return purchaseEntries(request, env, origin, null);
   const purchaseId = purchaseIdFromPath(pathname);
   if (purchaseId !== null) return purchaseEntries(request, env, origin, purchaseId);

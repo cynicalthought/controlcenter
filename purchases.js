@@ -441,6 +441,39 @@
     }
   }
 
+  const SYNC_LABELS = { skroutz: "Skroutz.gr", ebay: "eBay", amazon_uk: "Amazon.co.uk", amazon_de: "Amazon.de" };
+  const SYNC_LATE_MS = 12 * 60 * 60 * 1000;
+
+  async function loadSync() {
+    const line = document.getElementById("purchases-sync");
+    try {
+      const response = await fetch("/api/purchase-sync", { cache: "no-store" });
+      if (!response.ok) return;
+      const { sources } = await response.json();
+      if (!sources.length) return;
+      const when = ms => new Date(ms).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      const names = list => list.map(row => SYNC_LABELS[row.source]).join(", ");
+      const failed = sources.filter(row => !row.ok);
+      const late = sources.filter(row => row.ok && Date.now() - row.checked_at > SYNC_LATE_MS);
+      const parts = [`Stores last checked ${when(Math.max(...sources.map(row => row.checked_at)))}.`];
+      if (failed.length) parts.push(`Could not read ${names(failed)}. You may need to sign in there again.`);
+      if (late.length) parts.push(`${names(late)} not checked for over 12 hours.`);
+      line.textContent = parts.join(" ");
+      if (failed.length || late.length) line.dataset.tone = "error";
+      else line.removeAttribute("data-tone");
+      line.hidden = false;
+    } catch {
+      // The order list does not depend on this line.
+    }
+  }
+
+  // Show orders added by the automatic check when returning to this page.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || dialog.open) return;
+    loadPurchases();
+    loadSync();
+  });
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
     dialogError.hidden = true;
@@ -549,4 +582,5 @@
   }
 
   loadPurchases();
+  loadSync();
 })();
