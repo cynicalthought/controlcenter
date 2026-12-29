@@ -90,11 +90,11 @@ const designRoot = resolve(process.argv[3] ?? resolve(homedir(), "Documents", "a
 const designs = [
   { source: "current", target: "current", title: "Tavros As It Is Now", renders: ["overview", "arrival", "east_wall", "west_wall"] },
   // Point this at the newest design folder when the remodel changes; the page only shows the latest one.
-  { source: "fitted", target: "remodel", title: "Tavros Planned Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"] },
+  { source: "fitted", target: "remodel", title: "Tavros Planned Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"], materials: true },
   // The same remodel mirrored, with the bed and sofa on the other side of the room, so they can be compared.
-  { source: "flipped", target: "alternative", title: "Tavros Alternative Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"] },
+  { source: "flipped", target: "alternative", title: "Tavros Alternative Remodel", renders: ["overview", "arrival", "bed_wall", "tv_wall"], materials: true },
   // The planned remodel with the TV as the computer screen and the desk out in the room facing it.
-  { source: "tvdesk", target: "tv-desk", title: "Tavros Remodel With the TV as the Screen", renders: ["overview", "arrival", "desk_view", "from_desk"] }
+  { source: "tvdesk", target: "tv-desk", title: "Tavros Remodel With the TV as the Screen", renders: ["overview", "arrival", "desk_view", "from_desk"], materials: true }
 ];
 const documentName = "mavrommatis-compreg.pdf";
 const documentSource = resolve(dirname(resolve(reportPath)), "Mavrommatis.compreg.pdf");
@@ -114,6 +114,8 @@ for (const design of designs) {
   const dir = `tavros/${design.target}`;
   allowedPaths.add(dir);
   allowedPaths.add(`${dir}/apartment.html`);
+  // Each remodel has a list of the materials to buy, made from its own model.
+  if (design.materials) allowedPaths.add(`${dir}/materials.html`);
   for (const name of design.renders) allowedPaths.add(`${dir}/${name}.png`);
   // Pictures shown inside the walkthrough.
   design.photos = (await readdir(resolve(designRoot, design.source, "photos"))).filter(name => name.endsWith(".jpg")).sort();
@@ -193,6 +195,10 @@ for (const design of designs) {
   const html = viewer.replace(/<title>[^<]*<\/title>/, `<title>${design.title} · Control Center</title>`);
   await mkdir(new URL("photos/", dir), { recursive: true, mode: 0o700 });
   await writeFile(new URL("apartment.html", dir), html, { mode: 0o600 });
+  if (design.materials) {
+    const list = await readFile(resolve(designRoot, design.source, "materials.html"), "utf8");
+    await writeFile(new URL("materials.html", dir), list.replace(/<title>([^<]*)<\/title>/, "<title>$1 · Control Center</title>"), { mode: 0o600 });
+  }
   await Promise.all([
     ...design.renders.map(name => copyFile(resolve(designRoot, design.source, "renders", `${name}.png`), new URL(`${name}.png`, dir))),
     ...design.photos.map(name => copyFile(resolve(designRoot, design.source, "photos", name), new URL(`photos/${name}`, dir)))
