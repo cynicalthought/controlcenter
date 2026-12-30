@@ -27,13 +27,21 @@ On the first deployment, pass `--secrets-file` with a private JSON file outside 
 
 ## CV library
 
-The CV library has one entry per role and a single English/Greek selector. The downloads use the selected language. Keep the original PDFs and bilingual `cv-documents.json` in the private `cvs` folder next to the Airbnb report. The JSON is keyed first by language (`en` or `el`) and then by CV ID. Correct the text there and regenerate the downloads when it changes.
+The CV library has one entry per role. Each CV is an exact, editable copy of its original PDF: real text in the original fonts, sizes, columns and links. The language selector shows every CV in its original language, or all of them in English or Greek.
+
+The private `cvs` folder next to the Airbnb report holds:
+
+- `<id>.pdf`: the original, never changed.
+- `layouts/<id>-en.html` and `layouts/<id>-el.html`: the CV pages, with sizes in points. **Edit the text here.** `{{icon:name}}` places `layouts/images/name.png`.
+- `<id>-en.pdf` and `<id>-el.pdf`: the downloads, printed from the layouts.
+
+After changing a layout, print its downloads again, then stage and deploy the site. Leave out the CV ID to print them all.
 
 ```sh
-uv run --no-project --with reportlab python scripts/export-cv-pdfs.py "/path/to/private/cvs"
+node scripts/export-cv-pdfs.mjs "/path/to/private/cvs" finance-2026
 ```
 
-For a new source PDF, run `scripts/convert-cvs.py` with PyMuPDF to extract text into `cv-source-documents.json`, then build and review both versions in the bilingual JSON. Preparation stages only the linked roles and their documents. CV text and PDFs stay behind sign-in and out of Git.
+Printing needs Google Chrome. The PDFs use Calibri and Bell MT from Microsoft Office when it is installed. The website uses Carlito, a free font with the same letter widths (`fonts/OFL.txt`). To add a CV, add its card to `cv.html` with its original language in `data-cv-lang`, its title to `cv.js`, and both layouts. CV text and PDFs stay behind sign-in and out of Git.
 
 ## Editing Airbnb amounts
 

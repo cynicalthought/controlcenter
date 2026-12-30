@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const SITE_FILE = /^(?:[^/]+\.(?:html|css|js|svg|webp)|logos\/[^/]+)$/;
+const SITE_FILE = /^(?:[^/]+\.(?:html|css|js|svg|webp)|(?:logos|fonts)\/[^/]+)$/;
 
 function read(path) {
   try {

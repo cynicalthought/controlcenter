@@ -162,21 +162,12 @@
   background: #ffffff;
 }
 
-.cv-preview-frame .cv-doc-stack,
-.cv-preview-frame .cv-sheet {
-  width: 794px;
+.cv-preview-frame .cv-doc-stack {
+  width: max-content;
   transform-origin: top left;
   transform: scale(var(--cv-scale, 0.42));
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
   pointer-events: none;
   user-select: none;
-}
-
-.cv-preview-frame .cv-doc-stack .cv-sheet {
-  transform: none;
-  width: 100%;
 }
 
 .cv-card-foot {
@@ -312,945 +303,233 @@ dialog.cv-reader-dialog {
 .cv-reader-stage .cv-doc-stack {
   display: grid;
   gap: 1.75rem;
-  justify-items: center;
+  justify-content: center;
+  zoom: var(--cv-zoom, 1);
 }
 
-.cv-reader-stage .cv-page {
-  width: 100%;
-  max-width: 794px;
-  margin-inline: auto;
-  display: flex;
-  flex-direction: column;
-  border-radius: 3px;
+.cv-reader-stage .cvp {
+  border-radius: 2px;
   box-shadow: 0 4px 18px rgba(15, 23, 20, .14), 0 1px 3px rgba(15, 23, 20, .08);
 }
 
-.cv-reader-stage .cv-page-a4 {
-  width: min(100%, 794px);
-  min-height: 1123px;
-  padding: 2.5rem 2.75rem;
-}
-
-.cv-reader-stage .cv-page-letter {
-  width: min(100%, 816px);
-  max-width: 816px;
-  min-height: 1056px;
-  padding: 2.75rem 3.25rem;
-}
-
-.cv-reader-stage .cv-page-landscape {
-  width: min(100%, 1056px);
-  max-width: 1056px;
-  min-height: 816px;
-  padding: 1.5rem 1.75rem;
-}
-
-.cv-reader-stage .cv-page-cover {
-  justify-content: space-between;
-}
-
-.cv-reader-stage .cv-page-cover .cv-formal-cover {
-  margin: auto 0;
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.cv-page-foot {
-  margin-top: auto;
-  padding-top: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: .35rem;
-}
-
-.cv-page-num {
-  font-size: .88rem;
-  color: #222222;
-  font-variant-numeric: tabular-nums;
-}
-
-.cv-formal-year-top {
-  margin: 0 0 1rem;
-  text-align: right;
-  font-size: 1.25rem;
-  font-weight: 500;
-  color: #222222;
-}
-
-.cv-doc-header-p2 {
-  justify-content: center;
-  padding: .2rem 0 .85rem;
-  margin-bottom: 1.4rem;
-  border-bottom: 2px solid #292e32;
-}
-
-.cv-doc-header-p2 .cv-doc-name {
-  text-align: center;
-  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
-}
-
-.cv-role-title {
-  margin: .95rem 0 .12rem !important;
-  font-weight: 700;
-  color: #161a1d;
-}
-
-.cv-role-meta {
-  margin: 0 0 .25rem !important;
-  font-style: italic;
-  font-size: .87rem;
-  color: #535d65;
-}
-
-.cv-role-upper {
-  margin: 1rem 0 .2rem !important;
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: #292e32;
-}
-
-.cv-it-page-lavender {
-  background: #e8eafc !important;
-  border-color: #c8cef2 !important;
-}
-
-.cv-it-page-white {
-  background: #ffffff !important;
-  border-color: #d7dcd8 !important;
-}
-
-.cv-it-date-range {
-  margin: 1rem 0 .35rem !important;
-  font-weight: 700;
-  color: #111111;
-}
-
 /* =========================================================
-   Shared document sheet base
+   CV pages: exact copies of the original PDFs
+   Positions and sizes are in points and live in the private layout files.
+   Carlito has the same letter widths as Calibri. The exported PDFs use
+   Calibri itself when Microsoft Office is on the Mac.
    ========================================================= */
-.cv-sheet {
-  background: #ffffff;
-  color: #16181a;
-  border: 1px solid #d7dcd8;
-  border-radius: 6px;
-  padding: clamp(1.35rem, 3.5vw, 2.6rem);
-  box-shadow: 0 2px 10px rgba(15, 23, 20, .06);
-  font-size: .94rem;
-  line-height: 1.58;
-  overflow-wrap: anywhere;
-}
-
-.cv-sheet p {
-  margin: 0 0 .65rem;
-}
-
-.cv-sheet p:last-child,
-.cv-sheet ul:last-child {
-  margin-bottom: 0;
-}
-
-.cv-sheet ul {
-  margin: .3rem 0 .85rem;
-  padding-left: 1.25rem;
-  list-style: disc;
-}
-
-.cv-sheet li {
-  margin-bottom: .3rem;
-}
-
-.cv-link-text {
-  color: #0563c1;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.cv-link-text:hover {
-  opacity: .78;
-}
-
-/* =========================================================
-   1, 3, 7. Two-Column Executive Templates
-   (finance-2026, hospitality-el-2025, insurance-el-2024)
-   ========================================================= */
-.cv-theme-finance-2026,
-.cv-theme-hospitality-el-2025 {
-  font-family: Calibri, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-  border-top: 4px solid #292e32;
-}
-
-.cv-theme-insurance-el-2024 {
-  font-family: Georgia, "Linux Libertine", "Liberation Serif", "Times New Roman", serif;
-  border-top: 3px solid #292e32;
-}
-
-.cv-doc-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 1.5rem;
-  padding: .4rem 0 1.35rem;
-  margin-bottom: 1.5rem;
-  border-bottom: 1.5px solid #292e32;
-}
-
-.cv-theme-insurance-el-2024 .cv-doc-header {
-  justify-content: space-between;
-}
-
-.cv-portrait-wrap {
-  flex: none;
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 2px solid #d3d7db;
-  background: #f2f4f5;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
-}
-
-.cv-portrait {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  display: block;
-}
-
-.cv-doc-title-group {
-  text-align: right;
-  flex: 1 1 auto;
-}
-
-.cv-doc-name {
-  margin: 0;
-  font-size: clamp(1.45rem, 2.8vw, 2.15rem);
-  font-weight: 500;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-  line-height: 1.15;
-  color: #111417;
-}
-
-.cv-doc-subtitle {
-  margin: .45rem 0 0;
-  font-size: .92rem;
-  font-weight: 500;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: #535d65;
-}
-
-.cv-two-col {
-  display: grid;
-  grid-template-columns: minmax(215px, 31%) minmax(0, 1fr);
-  gap: 1.85rem;
-  align-items: start;
-}
-
-.cv-sidebar {
-  padding-right: 1.35rem;
-  border-right: 1px solid #c9cfd4;
-  font-size: .87rem;
-  line-height: 1.55;
-  color: #292e32;
-}
-
-.cv-sidebar h3 {
-  margin: 1.45rem 0 .55rem;
-  font-size: .88rem;
-  font-weight: 700;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: #161a1d;
-}
-
-.cv-sidebar h3:first-child {
-  margin-top: 0;
-}
-
-.cv-main {
-  min-width: 0;
-  color: #1f2428;
-}
-
-.cv-main h3 {
-  margin: 1.5rem 0 .6rem;
-  font-size: .96rem;
-  font-weight: 700;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: #161a1d;
-  padding-bottom: .35rem;
-  border-bottom: 1px solid #dcdfe2;
-}
-
-.cv-main h3:first-child {
-  margin-top: 0;
-}
-
-/* Original sidebar icons, Kaggle badge, green checks, skill bars, and social icons */
-.cv-ico {
-  width: 1.05rem;
-  height: 1.05rem;
-  flex: none;
-  color: #292e32;
-}
-
-.cv-ico-check {
-  width: .95rem;
-  height: .95rem;
-  vertical-align: -2px;
-  margin-left: .25rem;
-}
-
-.cv-icon-row {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  margin-bottom: .45rem;
-  line-height: 1.38;
-}
-
-.cv-social-row {
-  margin-top: .45rem;
-  color: #4b5257;
-}
-
-.cv-cert-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: .35rem;
-  margin-bottom: .45rem;
-  font-style: italic;
-}
-
-.cv-kaggle-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: .32rem;
-  margin: 1.15rem 0 .5rem;
-  font-size: 1.02rem;
-  font-weight: 700;
-  letter-spacing: -.01em;
-}
-
-.cv-kaggle-word {
-  color: #20beff;
-  font-weight: 800;
-}
-
-.cv-kaggle-sep {
-  color: #8b949b;
+@font-face {
+  font-family: Carlito;
+  src: url("/fonts/carlito-regular.woff2") format("woff2");
   font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
 
-.cv-kaggle-cert {
-  color: #161a1d;
-}
-
-.cv-arrow-subhead {
-  margin: .75rem 0 .45rem;
-  font-size: .8rem;
+@font-face {
+  font-family: Carlito;
+  src: url("/fonts/carlito-bold.woff2") format("woff2");
   font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: #1f2428;
+  font-style: normal;
+  font-display: swap;
 }
 
-.cv-arrow-subhead::before {
-  content: "➢ ";
-  color: #292e32;
+@font-face {
+  font-family: Carlito;
+  src: url("/fonts/carlito-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
 }
 
-.cv-skill-bar-row {
-  margin-bottom: .55rem;
+@font-face {
+  font-family: Carlito;
+  src: url("/fonts/carlito-bolditalic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
 }
 
-.cv-skill-bar-label {
-  display: block;
-  font-size: .82rem;
-  color: #292e32;
-  margin-bottom: .22rem;
+@font-face {
+  font-family: "CV Bell";
+  src: local("BellMTBold"), local("Bell MT Bold"), local("Baskerville-SemiBold"), local("Georgia-Bold");
 }
 
-.cv-skill-bar-track {
-  width: 100%;
-  height: 7px;
-  background: #e1e4e7;
-  border-radius: 1px;
+.cvp {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   overflow: hidden;
+  background: #fff;
+  color: #000;
+  box-sizing: border-box;
+  break-after: page;
+  text-rendering: geometricPrecision;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  text-align: left;
 }
-
-.cv-skill-bar-fill {
+.cvp:last-child {
+  break-after: auto;
+}
+.cvp * {
+  box-sizing: border-box;
+}
+.cvp-col {
+  position: absolute;
+}
+.cvp p {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+.cvp p span,.cvp p a,.cvp p b,.cvp p i,.cvp p u,.cvp sup {
+  line-height: 0;
+}
+.cvp a {
+  color: inherit;
+  text-decoration: underline;
+}
+.cvp-rule {
+  position: absolute;
+  display: block;
+}
+.cvp-bar {
+  background: #d9d9d9;
+}
+.cvp-bar i {
+  display: block;
   height: 100%;
   background: #292e32;
 }
-
-/* Insurance dark REFERENCES banner & 2x2 person-icon cards */
-.cv-ref-banner {
-  margin: 1.4rem 0 1rem;
-  padding: .38rem .75rem;
-  background: #292e32;
-  color: #ffffff;
-  text-align: center;
-  font-size: .92rem;
-  font-weight: 700;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-}
-
-.cv-ref-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem 1rem;
-}
-
-.cv-ref-card {
-  text-align: center;
-  font-size: .82rem;
-  line-height: 1.42;
-}
-
-.cv-ref-person {
-  width: 1.75rem;
-  height: 1.75rem;
-  margin: 0 auto .35rem;
+.cvp-ico {
+  position: absolute;
   display: block;
 }
-
-.cv-ref-name {
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .03em;
-  color: #161a1d;
-  margin-bottom: .2rem;
+.cvp-ico img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-
-.cv-ref-line {
-  margin-bottom: .15rem;
-  color: #343b40;
+.cvp p .cvp-mark {
+  position: absolute;
+  top: 0;
+  line-height: inherit;
+  white-space: nowrap;
+  text-indent: 0;
+  letter-spacing: 0;
 }
-
-/* =========================================================
-   2. General · Short CV (4-Band Color-Coded Infographic)
-   ========================================================= */
-.cv-theme-general-short {
-  padding: clamp(.9rem, 2vw, 1.35rem);
-  display: grid;
-  gap: .85rem;
-  background: #ffffff;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: .9rem;
+.cvp-dot::before {
+  content: "•";
+  font-family: "Times New Roman",Tinos,serif;
+  font-size: 1.48em;
+  line-height: 0;
+  position: relative;
+  top: .17em;
 }
-
-.cv-band {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
-  border-radius: 4px;
-  overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, .08);
+.cvp-arrow::before {
+  content: "➢";
 }
-
-.cv-band-tab {
-  background: #0d0d0d;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: .6rem .2rem;
-  font-size: .74rem;
-  font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+.cvp-box::before {
+  content: "❑";
 }
-
-.cv-band-tab span {
+.cvp-refs {
+  position: absolute;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: italic 11.04pt/13.4pt Carlito;
+  text-align: center;
+  color: #000;
+}
+.cvp-refs td {
+  padding: 0 5pt;
+  border: .25pt solid #fae3d4;
+  border-top: 0;
+  vertical-align: top;
+  width: 33.333%;
+}
+.cvp-refs td:first-child {
+  border-left: 0;
+}
+.cvp-refs td:last-child {
+  border-right: 0;
+}
+.cvp-refs tr:first-child td {
+  border-bottom: 1.4pt solid #f4b083;
+  border-left: 0;
+  border-right: 0;
+}
+.cvp-refs tr:nth-child(even) td {
+  background: #fbe4d5;
+}
+.cvp p,.cvp td {
+  font-kerning: none!important;
+  font-variant-ligatures: none!important;
+}
+.cvp-kern p {
+  font-kerning: normal!important;
+  font-variant-ligatures: normal!important;
+}
+.cvp-band {
+  position: absolute;
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 756.5pt;
+  font: 10.01pt/11.5pt Arial;
+  text-align: center;
+  color: #000;
+}
+.cvp-band td,.cvp-band th {
+  padding: 0 2pt;
+  border: 0;
+  font-weight: 400;
+  vertical-align: middle;
+  overflow: visible;
+  text-align: center;
+}
+.cvp-band .cvp-gap {
+  width: 15.9pt;
+}
+.cvp-band th:nth-child(2) {
+  width: 383.5pt;
+}
+.cvp-band .cvp-tab {
+  background: #000;
+  color: #fff;
+  padding: 0;
+}
+.cvp-tab span {
+  display: block;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   white-space: nowrap;
+  margin: 0 auto;
+  line-height: 15.9pt;
 }
-
-.cv-band-content {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.cv-band-head {
-  padding: .42rem .9rem;
-  font-size: .86rem;
-  font-weight: 700;
-  text-align: center;
-  color: #ffffff;
-}
-
-.cv-band-body {
-  padding: .85rem 1rem;
-  color: #111111;
-  line-height: 1.5;
-}
-
-.cv-band-contact-rows {
-  display: grid;
-  gap: .35rem;
-}
-
-.cv-band-contact-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .75rem;
-  align-items: center;
-  text-align: center;
-}
-
-.cv-band-cell-wide {
-  grid-column: 1 / -1;
-}
-
-.cv-linkedin-cell {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .45rem;
-  flex-wrap: wrap;
-}
-
-.cv-linkedin-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: .12rem;
-  font-family: Arial, Helvetica, sans-serif;
-  font-weight: 800;
-  font-size: .92rem;
-  color: #0a66c2;
-  letter-spacing: -.02em;
-}
-
-.cv-linkedin-in {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 .22rem;
-  border-radius: 3px;
-  background: #0a66c2;
-  color: #ffffff;
-  font-size: .82rem;
-  line-height: 1.25;
-}
-
-.cv-band-contact .cv-band-head {
-  background: linear-gradient(90deg, #1a1a1a 0%, #1a1a1a 50%, #741b47 50%, #741b47 100%);
-}
-.cv-band-contact .cv-band-body {
-  background: linear-gradient(90deg, #dcdcdc 0%, #dcdcdc 50%, #ead1dc 50%, #ead1dc 100%);
-}
-
-.cv-band-products .cv-band-head {
-  background: linear-gradient(90deg, #1155cc 0%, #1155cc 50%, #cc0000 50%, #cc0000 100%);
-}
-.cv-band-products .cv-band-body {
-  background: linear-gradient(90deg, #b8d0f7 0%, #b8d0f7 50%, #f0b4b4 50%, #f0b4b4 100%);
-  text-align: center;
-  font-weight: 500;
-}
-
-.cv-band-hcmc .cv-band-head {
-  background: linear-gradient(90deg, #c99714 0%, #c99714 50%, #38761d 50%, #38761d 100%);
-}
-.cv-band-hcmc .cv-band-body {
-  background: linear-gradient(90deg, #f8ecc2 0%, #f8ecc2 50%, #c4dfb8 50%, #c4dfb8 100%);
-  text-align: center;
-}
-
-.cv-band-split {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  flex: 1;
-}
-.cv-band-col {
-  display: flex;
-  flex-direction: column;
-}
-.cv-band-col-left .cv-band-head {
-  background: #741b47;
-}
-.cv-band-col-left .cv-band-body {
-  background: #e1d7ee;
-  flex: 1;
-}
-.cv-band-col-right .cv-band-head {
-  background: #1c4587;
-}
-.cv-band-col-right .cv-band-body {
-  background: #d0e0e3;
-  flex: 1;
-}
-
-/* =========================================================
-   4 & 6. Centered Cover-Page Formal CVs
-   (real-estate-2021, sales-2018)
-   ========================================================= */
-.cv-theme-real-estate-2021,
-.cv-theme-sales-2018 {
-  font-family: Calibri, Carlito, "Segoe UI", system-ui, sans-serif;
-  color: #000000;
-}
-
-.cv-formal-cover {
-  text-align: center;
-  padding: 1rem .5rem 1.75rem;
-  border-bottom: 1.5px solid #d8dce0;
-  margin-bottom: 1.75rem;
-}
-
-.cv-formal-name {
-  margin: 0 0 1rem;
-  font-size: clamp(1.5rem, 2.8vw, 1.95rem);
-  font-weight: 700;
-  color: #000000;
-}
-
-.cv-formal-role {
-  margin: 0 0 .2rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #000000;
-}
-
-.cv-formal-contact {
-  margin: .95rem auto .35rem;
-  font-size: 1.05rem;
-  font-weight: 700;
-  max-width: 44ch;
-}
-
-.cv-theme-sales-2018 .cv-link-text {
-  color: #000000;
+.cvp-band a {
   text-decoration: none;
 }
-
-.cv-formal-edu-head {
-  margin: 1.35rem 0 .55rem;
-  font-size: 1.2rem;
-  font-style: italic;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.cvp-band img {
+  display: block;
+  height: 14pt;
+  width: 57pt;
+  margin: 0 auto;
 }
-
-.cv-formal-note {
-  margin: .4rem auto;
-  max-width: 58ch;
-  font-size: .95rem;
+.cvp-band .cvp-emo {
+  padding-right: 18pt;
 }
-
-.cv-formal-edu-grid {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  gap: .5rem 1.4rem;
-  text-align: left;
-  max-width: 40rem;
-  margin: .65rem auto .85rem;
-  font-size: .94rem;
+.cvp-photo {
+  position: absolute;
+  display: block;
 }
-
-.cv-underline-lead {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  font-weight: 600;
-}
-
-.cv-formal-year {
-  margin: 1.25rem 0 0;
-  text-align: right;
-  font-size: 1.25rem;
-  font-weight: 500;
-  color: #222222;
-}
-
-.cv-formal-body h3 {
-  margin: 1.35rem 0 .45rem;
-  font-size: 1.08rem;
-  font-weight: 700;
-  color: #000000;
-}
-
-.cv-formal-body h3:first-child {
-  margin-top: 0;
-}
-
-/* =========================================================
-   5. Security 2020 (Right Header + Warm Peach Table)
-   ========================================================= */
-.cv-theme-security-2020 {
-  font-family: Calibri, "Segoe UI", system-ui, sans-serif;
-  color: #000000;
-}
-
-.cv-sec-header {
-  text-align: right;
-  font-weight: 700;
-  font-size: .93rem;
-  line-height: 1.45;
-  margin-bottom: 1.15rem;
-  max-width: 24rem;
-  margin-left: auto;
-}
-
-.cv-theme-security-2020 .cv-link-text {
-  color: #954f72;
-  text-decoration: underline;
-}
-
-.cv-sec-title {
-  margin: 0 0 1.5rem;
-  text-align: center;
-  font-size: clamp(1.45rem, 2.6vw, 1.85rem);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.cv-sec-heading {
-  margin: 1.2rem 0 .35rem;
-  font-size: 1.06rem;
-  font-weight: 700;
-  color: #000000;
-}
-
-.cv-sec-heading::before {
-  content: "-";
-}
-
-.cv-sec-detail {
-  padding-left: 1.65rem;
-  font-style: italic;
-  color: #1e1e1e;
-}
-
-.cv-sec-refs {
-  margin-top: 1.35rem;
-}
-
-.cv-peach-table {
+.cvp-photo img {
+  display: block;
   width: 100%;
-  margin-top: .65rem;
-  border-collapse: collapse;
-  border-top: 1.5px solid #f4b083;
-  border-bottom: 1.5px solid #f4b083;
-  font-size: .88rem;
-  font-style: italic;
-}
-
-.cv-peach-table th,
-.cv-peach-table td {
-  padding: .45rem .65rem;
-  text-align: center;
-  border-bottom: 1px solid #f4b083;
-}
-
-.cv-peach-table th {
-  font-weight: 600;
-  width: 24%;
-}
-
-.cv-peach-table td.cv-peach-bold {
-  font-style: normal;
-  font-weight: 700;
-}
-
-.cv-peach-table tr:nth-child(even) {
-  background: #fbe4d5;
-}
-
-.cv-peach-table tr:nth-child(odd) {
-  background: #ffffff;
-}
-
-.cv-peach-fallback .cv-peach-row {
-  padding: .55rem .85rem;
-  font-style: italic;
-  font-size: .9rem;
-  border-bottom: 1px solid #f4b083;
-  background: #ffffff;
-}
-
-.cv-peach-fallback .cv-peach-row:nth-child(even) {
-  background: #fbe4d5;
-}
-
-/* =========================================================
-   8. IT Sales (Pale Lavender Paper & Crimson Maroon Header)
-   ========================================================= */
-.cv-theme-it-sales {
-  background: #e8eafc;
-  border-color: #c8cef2;
-  font-family: Verdana, Geneva, Tahoma, sans-serif;
-  font-size: .88rem;
-  line-height: 1.62;
-  color: #141414;
-}
-
-.cv-it-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: .7rem;
-  margin-bottom: 1.15rem;
-  border-bottom: 3px solid #800000;
-}
-
-.cv-it-address {
-  font-weight: 700;
-  font-size: .86rem;
-  color: #111111;
-}
-
-.cv-it-name {
-  text-align: right;
-  font-weight: 700;
-  font-size: clamp(1.25rem, 2.4vw, 1.65rem);
-  line-height: 1.12;
-  letter-spacing: .03em;
-  text-transform: uppercase;
-  color: #800000;
-  display: flex;
-  flex-direction: column;
-}
-
-.cv-it-meta {
-  padding: .65rem .85rem;
-  margin-bottom: 1.1rem;
-  background: rgba(255, 255, 255, .42);
-  border-radius: 4px;
-  font-size: .85rem;
-}
-
-.cv-it-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .3rem 1.25rem;
-}
-
-.cv-it-license-note {
-  margin: .55rem 0 0;
-  font-style: italic;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.cv-it-lower-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 7.5rem;
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.cv-it-subhead {
-  font-family: Verdana, Geneva, Tahoma, sans-serif !important;
-  font-size: 1.02rem !important;
-  color: #111111 !important;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.cv-it-checkbox-list {
-  list-style: none !important;
-  padding-left: .9rem !important;
-}
-
-.cv-it-checkbox-list li::before {
-  content: "❏ ";
-  color: #800000;
-  margin-right: .25rem;
-}
-
-.cv-it-traits {
-  display: flex;
-  flex-direction: column;
-  gap: .75rem;
-  padding-top: 2.2rem;
-  font-size: .78rem;
-  font-weight: 700;
-  color: #800000;
-}
-
-.cv-it-ref-line {
-  padding-left: 1.2rem;
-}
-
-.cv-theme-it-sales h3 {
-  margin: 1.35rem 0 .5rem;
-  font-family: "Times New Roman", Georgia, serif;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #800000;
-}
-
-.cv-theme-it-sales .cv-year-prefix {
-  color: #000000;
-  font-weight: 700;
-}
-
-.cv-theme-it-sales .cv-link-text {
-  color: #141414;
-  text-decoration: none;
-}
-
-/* =========================================================
-   9. Office Administration 2018 (Classic Serif & Italic)
-   ========================================================= */
-.cv-theme-office-administration-2018 {
-  font-family: Calibri, "Segoe UI", system-ui, sans-serif;
-  color: #000000;
-}
-
-.cv-office-title {
-  margin: 0 0 1.65rem;
-  text-align: center;
-  font-family: "Bell MT", Georgia, "Times New Roman", serif;
-  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  color: #000000;
-}
-
-.cv-office-body h3 {
-  margin: 1.35rem 0 .45rem;
-  font-size: 1.06rem;
-  font-weight: 700;
-  font-style: italic;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  color: #000000;
-}
-
-.cv-office-body ul {
-  list-style: none;
-  padding-left: 1.5rem;
-}
-
-.cv-office-body li::before {
-  content: "-";
-  margin-right: .25rem;
-  font-weight: 700;
-}
-
-.cv-office-lead {
-  font-style: italic;
-  font-weight: 700;
-}
-
-.cv-theme-office-administration-2018 .cv-link-text {
-  color: #000000;
-  text-decoration: none;
+  height: 100%;
 }
 
 /* =========================================================
@@ -1281,197 +560,4 @@ dialog.cv-reader-dialog {
     flex-wrap: wrap;
     padding: .75rem .9rem;
   }
-
-  .cv-reader-stage .cv-page-a4,
-  .cv-reader-stage .cv-page-letter,
-  .cv-reader-stage .cv-page-landscape {
-    min-height: auto;
-    padding: 1.25rem;
-  }
-
-  .cv-reader-stage .cv-it-lower-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .cv-reader-stage .cv-it-traits {
-    flex-direction: row;
-    flex-wrap: wrap;
-    padding-top: .5rem;
-  }
-
-  .cv-reader-stage .cv-ref-grid,
-  .cv-reader-stage .cv-it-meta-grid,
-  .cv-reader-stage .cv-formal-edu-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .cv-reader-stage .cv-two-col {
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
-  }
-
-  .cv-reader-stage .cv-sidebar {
-    padding-right: 0;
-    padding-bottom: 1.25rem;
-    border-right: 0;
-    border-bottom: 1px solid #c9cfd4;
-  }
-
-  .cv-reader-stage .cv-doc-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-
-  .cv-reader-stage .cv-doc-title-group {
-    text-align: left;
-  }
-
-  .cv-reader-stage .cv-band-contact-grid,
-  .cv-reader-stage .cv-band-split {
-    grid-template-columns: 1fr;
-  }
-
-  .cv-reader-stage .cv-it-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .cv-reader-stage .cv-it-name {
-    text-align: left;
-  }
-}
-
-/* =========================================================
-   Print / Headless Chrome PDF Export (True-to-life replica)
-   ========================================================= */
-body.cv-print-mode {
-  margin: 0;
-  padding: 0;
-  background: #ffffff;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-
-body.cv-print-mode * {
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-
-body.cv-print-mode .cv-doc-stack {
-  display: block;
-}
-
-body.cv-print-mode .cv-page {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  display: flex;
-  flex-direction: column;
-  break-after: page;
-  page-break-after: always;
-}
-
-body.cv-print-mode .cv-page:last-child {
-  break-after: auto;
-  page-break-after: auto;
-}
-
-body.cv-print-mode .cv-page-a4 {
-  min-height: 295mm;
-  padding: 10mm 13mm;
-  font-size: 8.8pt;
-  line-height: 1.38;
-}
-
-body.cv-print-mode .cv-page-a4 .cv-sidebar {
-  font-size: 8.2pt;
-  line-height: 1.36;
-  padding-right: 1rem;
-}
-
-body.cv-print-mode .cv-page-a4 .cv-two-col {
-  grid-template-columns: minmax(175px, 29%) minmax(0, 1fr);
-  gap: 1.25rem;
-}
-
-body.cv-print-mode .cv-page-a4 .cv-doc-header {
-  padding: .2rem 0 .85rem;
-  margin-bottom: 1rem;
-}
-
-body.cv-print-mode .cv-page-a4 .cv-portrait-wrap {
-  width: 90px;
-  height: 90px;
-}
-
-body.cv-print-mode .cv-page-a4 p {
-  margin-bottom: .35rem;
-}
-
-body.cv-print-mode .cv-page-a4 ul {
-  margin: .2rem 0 .5rem;
-}
-
-body.cv-print-mode .cv-page-a4 li {
-  margin-bottom: .16rem;
-}
-
-body.cv-print-mode .cv-page-a4 h3 {
-  margin-top: .85rem;
-  margin-bottom: .35rem;
-}
-
-body.cv-print-mode .cv-page-letter {
-  min-height: 10.9in;
-  padding: .55in .65in;
-  font-size: 10pt;
-  line-height: 1.44;
-}
-
-body.cv-print-mode .cv-page-landscape {
-  min-height: 8.4in;
-  padding: .32in .4in;
-  font-size: 9pt;
-  line-height: 1.38;
-  gap: .55rem;
-}
-
-body.cv-print-mode .cv-page-landscape .cv-band-body {
-  padding: .55rem .8rem;
-}
-
-body.cv-print-mode .cv-theme-security-2020 {
-  font-size: 10pt;
-  line-height: 1.4;
-}
-
-body.cv-print-mode .cv-theme-security-2020 .cv-sec-title {
-  margin-bottom: .9rem;
-}
-
-body.cv-print-mode .cv-theme-security-2020 .cv-sec-heading {
-  margin-top: .75rem;
-  margin-bottom: .2rem;
-}
-
-body.cv-print-mode .cv-page-cover {
-  justify-content: space-between;
-}
-
-body.cv-print-mode .cv-page-cover .cv-formal-cover {
-  margin: auto 0;
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-body.cv-print-mode .cv-it-page-lavender {
-  background: #e8eafc !important;
-}
-
-body.cv-print-mode .cv-it-page-white {
-  background: #ffffff !important;
 }

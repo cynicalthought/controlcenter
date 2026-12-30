@@ -1,133 +1,74 @@
+// Prints every CV layout to PDF: node scripts/export-cv-pdfs.mjs "/path/to/private/cvs" [cv-id …]
 import { execFile } from "node:child_process";
-import { chmod, readFile } from "node:fs/promises";
-import { createServer } from "node:http";
-import { extname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { access, chmod, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+import { readLayouts } from "./cv-layouts.mjs";
 
 const execFileAsync = promisify(execFile);
+if (!process.argv[2]) throw new Error("Provide the path to the private CV directory.");
+const cvDir = resolve(process.argv[2]);
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
-const cvDir = resolve(process.argv[2] ?? "");
-if (!cvDir) {
-  throw new Error("Provide the path to the private CV directory.");
-}
-
 const chromeBin = process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const officeFonts = process.env.OFFICE_FONTS || "/Applications/Microsoft Excel.app/Contents/Resources/DFonts";
 
-const PAGE_SIZES = {
-  "general-short": "11in 8.5in",
-  "real-estate-2021": "8.5in 11in",
-  "sales-2018": "8.5in 11in",
-  "office-administration-2018": "8.5in 11in",
-  "finance-2026": "210mm 297mm",
-  "hospitality-el-2025": "210mm 297mm",
-  "insurance-el-2024": "210mm 297mm",
-  "security-2020": "210mm 297mm",
-  "it-sales": "210mm 297mm",
-};
+const page = await readFile(join(repoRoot, "cv.html"), "utf8");
+const allIds = [...page.matchAll(/data-cv-id="([a-z0-9-]+)"/g)].map(match => match[1]);
+const ids = process.argv.length > 3 ? process.argv.slice(3) : allIds;
+const unknown = ids.filter(id => !allIds.includes(id));
+if (unknown.length) throw new Error(`Unknown CV: ${unknown.join(", ")}`);
 
-const MIME = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".png": "image/png",
-  ".svg": "image/svg+xml",
-};
+const fileUrl = path => pathToFileURL(path).href;
+const css = (await readFile(join(repoRoot, "cv.css"), "utf8")).replaceAll('url("/fonts/', `url("${fileUrl(join(repoRoot, "fonts"))}/`);
 
-const documents = JSON.parse(await readFile(resolve(cvDir, "cv-documents.json"), "utf8"));
-const roles = Object.keys(documents.en);
-
-function printHtml(id, lang) {
-  const size = PAGE_SIZES[id] || "210mm 297mm";
-  const title = lang === "el" ? "Βιογραφικό" : "CV";
-  return `<!doctype html>
-<html lang="${lang}">
-<head>
-  <meta charset="utf-8">
-  <title>${title}</title>
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/cv.css">
-  <style>@page { size: ${size}; margin: 0; }</style>
-  <script src="/cv.js" defer></script>
-</head>
-<body class="cv-print-mode">
-  <div id="cv-print-root"></div>
-</body>
-</html>`;
+// The originals use Calibri and Bell MT. Office's own copies replace the web fonts in the PDFs when they are there.
+const faces = [
+  ["Carlito", "Calibri.ttf", 400, "normal"], ["Carlito", "Calibrib.ttf", 700, "normal"],
+  ["Carlito", "Calibrii.ttf", 400, "italic"], ["Carlito", "Calibriz.ttf", 700, "italic"],
+  ["CV Bell", "BellMTBold.ttf", 400, "normal"]
+];
+let fontCss = "";
+for (const [family, file, weight, style] of faces) {
+  const path = join(officeFonts, file);
+  try {
+    await access(path);
+    fontCss += `@font-face{font-family:"${family}";src:url("${fileUrl(path)}");font-weight:${weight};font-style:${style}}`;
+  } catch {
+    console.warn(`${file} was not found, so the PDFs use the web font instead.`);
+  }
 }
 
-const server = createServer(async (req, res) => {
-  try {
-    const url = new URL(req.url, "http://127.0.0.1");
-    if (url.pathname === "/__print__") {
-      const id = url.searchParams.get("id") || "";
-      const lang = url.searchParams.get("lang") || "en";
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end(printHtml(id, lang));
-      return;
-    }
-    if (url.pathname === "/cv-documents.json") {
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(await readFile(resolve(cvDir, "cv-documents.json")));
-      return;
-    }
-    if (url.pathname.startsWith("/cv-files/")) {
-      const name = url.pathname.slice("/cv-files/".length);
-      const data = await readFile(resolve(cvDir, name));
-      res.writeHead(200, { "Content-Type": MIME[extname(name)] || "application/octet-stream" });
-      res.end(data);
-      return;
-    }
-    const clean = url.pathname.replace(/^\/+/, "");
-    if (["styles.css", "cv.css", "cv.js"].includes(clean)) {
-      const data = await readFile(resolve(repoRoot, clean));
-      res.writeHead(200, { "Content-Type": MIME[extname(clean)] || "application/octet-stream" });
-      res.end(data);
-      return;
-    }
-    res.writeHead(404);
-    res.end("Not found");
-  } catch (err) {
-    res.writeHead(500);
-    res.end(String(err));
-  }
-});
+const { layouts } = await readLayouts(cvDir, ids);
+const work = await mkdtemp(join(tmpdir(), "cv-export-"));
+const jobs = ids.flatMap(id => ["en", "el"].map(lang => ({ name: `${id}-${lang}`, lang, layout: layouts[lang][id] })));
 
-await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen));
-const { port } = server.address();
-const baseUrl = `http://127.0.0.1:${port}`;
+async function print({ name, lang, layout }) {
+  const html = layout.html.replaceAll('src="/cv-files/', `src="${fileUrl(join(cvDir, "layouts", "images"))}/`);
+  const source = join(work, `${name}.html`);
+  const output = join(work, `${name}.pdf`);
+  await writeFile(source, `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>${lang === "el" ? "Βιογραφικό" : "CV"}</title>
+<style>${css}${fontCss}@page{size:${layout.width}pt ${layout.height}pt;margin:0}body{margin:0}</style>${html}</html>`, { mode: 0o600 });
+  await execFileAsync(chromeBin, [
+    "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+    "--no-pdf-header-footer", "--allow-file-access-from-files",
+    `--user-data-dir=${join(work, `profile-${name}`)}`, `--print-to-pdf=${output}`, fileUrl(source)
+  ], { timeout: 60000 });
+  const pdf = await readFile(output);
+  if (!pdf.subarray(0, 5).equals(Buffer.from("%PDF-"))) throw new Error(`Chrome made no PDF for ${name}`);
+  const final = join(cvDir, `${name}.pdf`);
+  await writeFile(`${final}.new`, pdf, { mode: 0o600 });
+  await rename(`${final}.new`, final);
+  await chmod(final, 0o600);
+}
 
 try {
-  const jobs = [];
-  for (const lang of ["en", "el"]) {
-    for (const role of roles) {
-      jobs.push({ role, lang });
-    }
-  }
-
-  // Export in small parallel batches of 3 for speed without overloading Chrome
-  for (let i = 0; i < jobs.length; i += 3) {
-    const batch = jobs.slice(i, i + 3);
-    await Promise.all(batch.map(async ({ role, lang }) => {
-      const outPath = resolve(cvDir, `${role}-${lang}.pdf`);
-      const url = `${baseUrl}/__print__?id=${encodeURIComponent(role)}&lang=${encodeURIComponent(lang)}`;
-      await execFileAsync(chromeBin, [
-        "--headless=new",
-        "--disable-gpu",
-        "--no-first-run",
-        "--no-default-browser-check",
-        "--no-pdf-header-footer",
-        "--virtual-time-budget=3000",
-        `--print-to-pdf=${outPath}`,
-        url,
-      ], { timeout: 30000 });
-      await chmod(outPath, 0o600);
-    }));
-  }
-  console.log(`Exported ${jobs.length} true-to-life CV PDFs to ${cvDir}`);
+  const queue = [...jobs];
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let job = queue.shift(); job; job = queue.shift()) await print(job);
+  }));
+  console.log(`Exported ${jobs.length} CV PDFs to ${cvDir}`);
 } finally {
-  server.close();
+  await rm(work, { recursive: true, force: true, maxRetries: 5 });
 }

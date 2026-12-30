@@ -2,6 +2,7 @@ import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promi
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readLayouts } from "./cv-layouts.mjs";
 
 const site = new URL("../", import.meta.url);
 const assets = new URL(".worker-assets/", site);
@@ -28,41 +29,18 @@ const files = [
   "purchases.html", "purchases.css", "purchases.js"
 ];
 const cvPage = await readFile(new URL("cv.html", site), "utf8");
-const cvIds = [...cvPage.matchAll(/class="cv-export" href="\/cv-files\/([a-z0-9-]+)-en\.pdf"/g)].map(match => match[1]);
-if (!cvIds.length || new Set(cvIds).size !== cvIds.length) {
+const cvCards = [...cvPage.matchAll(/data-cv-id="([a-z0-9-]+)" data-cv-lang="(en|el)"/g)];
+const cvIds = cvCards.map(match => match[1]);
+if (!cvIds.length || new Set(cvIds).size !== cvIds.length ||
+    cvCards.some(([, id, lang]) => !cvPage.includes(`href="/cv-files/${id}-${lang}.pdf"`))) {
   throw new Error("The CV page needs a distinct PDF for each role.");
 }
 const cvLanguages = ["en", "el"];
 const cvNames = cvIds.flatMap(id => [`${id}.pdf`, ...cvLanguages.map(lang => `${id}-${lang}.pdf`)]);
-const cvPortraitName = "portrait-insurance.jpg";
 const cvSource = resolve(dirname(resolve(reportPath)), "cvs");
 const cvDirectory = new URL("cv-files/", assets);
 const cvDataName = "cv-documents.json";
-const cvDocuments = JSON.parse(await readFile(resolve(cvSource, cvDataName), "utf8"));
-const cvRegions = new Set(["header", "sidebar", "main", "skip"]);
-const cvRoles = new Set(["name", "subtitle"]);
-const cvText = Object.fromEntries(cvLanguages.map(lang => [lang, Object.fromEntries(cvIds.map(id => {
-  const blocks = cvDocuments?.[lang]?.[id];
-  if (!Array.isArray(blocks) || !blocks.length || blocks.some(block =>
-    !block || !["heading", "paragraph", "bullet"].includes(block.type) ||
-    typeof block.text !== "string" || !block.text.trim() ||
-    /[▁⁇�\p{Co}]/u.test(block.text)
-  )) {
-    throw new Error(`Missing or invalid HTML text for CV: ${id} (${lang})`);
-  }
-  if (blocks.some(block =>
-    (block.region !== undefined && !cvRegions.has(block.region)) ||
-    (block.role !== undefined && !cvRoles.has(block.role))
-  )) {
-    throw new Error(`Invalid CV layout metadata: ${id} (${lang})`);
-  }
-  return [id, blocks.map(({ type, text, region, role }) => ({
-    type,
-    text,
-    ...(region ? { region } : {}),
-    ...(role ? { role } : {}),
-  }))];
-}))]));
+const { documents: cvText, images: cvImages } = await readLayouts(cvSource, cvIds);
 const cvPdfs = await Promise.all(cvNames.map(async name => {
   const contents = await readFile(resolve(cvSource, name));
   if (!contents.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
@@ -70,7 +48,6 @@ const cvPdfs = await Promise.all(cvNames.map(async name => {
   }
   return { name, contents };
 }));
-const cvPortrait = await readFile(resolve(cvSource, cvPortraitName));
 async function privatePage(source, destination) {
   const html = await readFile(source, "utf8");
   const marker = '<a href="/passwords.html">Passwords</a>';
@@ -86,6 +63,7 @@ const logoFiles = [
   "logos/claude.svg", "logos/codex.svg", "logos/antigravity.svg", "logos/cursor.svg",
   "logos/amazon.svg", "logos/ebay.svg", "logos/skroutz.svg", "logos/kotsovolos.svg"
 ];
+const fontFiles = ["carlito-regular", "carlito-bold", "carlito-italic", "carlito-bolditalic"].map(name => `fonts/${name}.woff2`).concat("fonts/OFL.txt");
 const designRoot = resolve(process.argv[3] ?? resolve(homedir(), "Documents", "apartment-3d"));
 const designs = [
   { source: "current", target: "current", title: "Tavros As It Is Now", renders: ["overview", "arrival", "east_wall", "west_wall"] },
@@ -109,7 +87,7 @@ const saxonViews = (await readdir(resolve(saxonRoot, "views"))).filter(name => n
 if (!saxonPhotos.length || saxonPhotos.join() !== saxonViews.join()) {
   throw new Error("Saxon Drive needs matching thumbnail and photograph files.");
 }
-const allowedPaths = new Set(["cv-files", cvDataName, `cv-files/${cvPortraitName}`, ...cvNames.map(name => `cv-files/${name}`), ...files, ...logoFiles, "logos", "airbnb-report.html", "airbnb-data.json", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
+const allowedPaths = new Set(["cv-files", cvDataName, ...cvImages.map(name => `cv-files/${name}`), "fonts", ...cvNames.map(name => `cv-files/${name}`), ...files, ...logoFiles, ...fontFiles, "logos", "airbnb-report.html", "airbnb-data.json", "tavros", documentName, titleName, saxonName, saxonStyle, "saxon"]);
 for (const design of designs) {
   const dir = `tavros/${design.target}`;
   allowedPaths.add(dir);
@@ -133,7 +111,7 @@ for (const name of saxonPhotos) {
   allowedPaths.add(`saxon/thumbs/${name}`);
   allowedPaths.add(`saxon/views/${name}`);
 }
-const saxonDirectories = new Set(["cv-files", "tavros", "logos", "saxon", "saxon/renders", "saxon/thumbs", "saxon/views", ...designs.flatMap(design => [`tavros/${design.target}`, `tavros/${design.target}/photos`])]);
+const saxonDirectories = new Set(["cv-files", "fonts", "tavros", "logos", "saxon", "saxon/renders", "saxon/thumbs", "saxon/views", ...designs.flatMap(design => [`tavros/${design.target}`, `tavros/${design.target}/photos`])]);
 async function checkStage(directory, prefix = "") {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const name = `${prefix}${entry.name}`;
@@ -160,14 +138,15 @@ await rm(cvDirectory, { recursive: true, force: true });
 await checkStage(assets);
 await mkdir(cvDirectory, { mode: 0o700 });
 await writeFile(new URL(cvDataName, assets), JSON.stringify(cvText), { mode: 0o600 });
-await writeFile(new URL(cvPortraitName, cvDirectory), cvPortrait, { mode: 0o600 });
+await Promise.all(cvImages.map(name => copyFile(resolve(cvSource, "layouts", "images", name), new URL(name, cvDirectory))));
 await Promise.all(cvPdfs.map(({ name, contents }) =>
   writeFile(new URL(name, cvDirectory), contents, { mode: 0o600 })
 ));
 await mkdir(fileURLToPath(new URL("logos/", assets)), { recursive: true, mode: 0o700 });
+await mkdir(fileURLToPath(new URL("fonts/", assets)), { recursive: true, mode: 0o700 });
 await Promise.all([
   ...files.map(file => copyFile(new URL(file, site), new URL(file, assets))),
-  ...logoFiles.map(file => copyFile(new URL(file, site), new URL(file, assets))),
+  ...[...logoFiles, ...fontFiles].map(file => copyFile(new URL(file, site), new URL(file, assets))),
   copyFile(documentSource, new URL(documentName, assets)),
   privatePage(titleSource, new URL(titleName, assets)),
   privatePage(resolve(saxonRoot, saxonName), new URL(saxonName, assets)),
